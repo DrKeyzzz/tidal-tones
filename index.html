@@ -196,7 +196,7 @@ body[data-view="splash"] header.top { align-items: start; }
 h1 { font-family: var(--f-display); font-weight: var(--dw); font-size: clamp(32px, 5.5vw, 46px); line-height: .95; margin: 0; color: var(--moon); view-transition-name: hl-title; width: fit-content; }
 body[data-view="splash"] h1 { font-size: clamp(54px, 11vw, 112px); line-height: .88; text-wrap: balance; }
 body[data-view="splash"] h1::after { content: ""; display: block; width: .9em; height: 4px; margin-top: .14em; background: var(--lamp); box-shadow: 0 0 18px var(--lamp); border-radius: 2px; }
-body[data-game="intervals"] .notes-only, body:not([data-game="intervals"]) .ivl-only, body:not([data-view="splash"]) .splash-only, body:not([data-view="game"]) .game-only, body:not([data-view="board"]) .board-only, body[data-view="board"] .stage, body:not([data-view="teacher"]) .teacher-only, body[data-view="teacher"] .stage, body[data-view="game"] #teacher-btn { display: none !important; }
+body[data-game="intervals"] .notes-only, body[data-game="chords"] .notes-only, body:not([data-game="chords"]) .chd-only, body:not([data-game="intervals"]) .ivl-only, body:not([data-view="splash"]) .splash-only, body:not([data-view="game"]) .game-only, body:not([data-view="board"]) .board-only, body[data-view="board"] .stage, body:not([data-view="teacher"]) .teacher-only, body[data-view="teacher"] .stage, body[data-view="game"] #teacher-btn { display: none !important; }
 
 /* ---------- start screen: the big button sits on the sea, three dropdowns below it, everything else in "More options" ---------- */
 .setup { display: flex; flex-direction: column; gap: 14px; }
@@ -415,6 +415,18 @@ html[data-skin="day"] .pause-btn { box-shadow: 0 4px 12px -6px var(--shadow); }
 .keys .col { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .keys .col .gap { height: 28px; }
 .keys.ivl .col .gap { height: 38px; }
+/* Chords pad (2026-12-16): up to three rows: root (letter + sign), quality, inversion */
+.keys.chd { display: flex; flex-direction: column; gap: 6px; }
+.keys.chd .row { display: flex; gap: 5px; align-items: stretch; }
+.keys.chd .row > b { flex: none; width: 74px; display: flex; align-items: center; font: 600 11px var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--mist); }
+.keys.chd .row.now > b { color: var(--lamp); }
+.keys.chd button { flex: 1 1 0; min-width: 0; height: 46px; font-size: 18px; padding: 0 2px; }
+.keys.chd button.sgn { flex: 0 0 46px; font: 26px/1 var(--f-music); }
+.keys.chd button.on { border-color: var(--lamp); color: var(--lamp); background: color-mix(in srgb, var(--lamp) 12%, var(--tide)); }
+.keys.chd button:disabled { opacity: .35; cursor: default; }
+.keys.chd .fig { display: inline-flex; flex-direction: column; font: 700 15px/1.05 var(--f-ui); }
+@media (max-width: 600px) { .keys.chd .row { gap: 3px; } .keys.chd .row > b { display: none; } .keys.chd button { height: 40px; font-size: 15px; } .keys.chd button.sgn { flex-basis: 34px; font-size: 22px; }
+  .keys.chd .row.q { display: grid; grid-template-columns: repeat(5, 1fr); } }
 .keys.ivl button.acc { height: 38px; font-size: 16px; color: var(--moon); }
 .keys .col .lab { height: 64px; display: flex; align-items: center; justify-content: center; font: 700 22px var(--f-ui); color: var(--mist); border: 1px dashed var(--rope); border-radius: 10px; }
 .keychips { display: flex; flex-direction: column; gap: 6px; }
@@ -844,6 +856,7 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
         <legend class="sr-only">Game</legend>
         <input type="radio" name="gameType" id="gametype-notes" value="notes"><label for="gametype-notes"><b>Note reading</b><span>Name the note on each boat.</span></label>
         <input type="radio" name="gameType" id="gametype-intervals" value="intervals"><label for="gametype-intervals"><b>Intervals</b><span>Name the distance between two notes.</span></label>
+        <input type="radio" name="gameType" id="gametype-chords" value="chords"><label for="gametype-chords"><b>Chords</b><span>Name triads and 7th chords in a key.</span></label>
       </fieldset>
       <fieldset>
         <legend class="sr-only">Difficulty</legend>
@@ -905,6 +918,21 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
         </fieldset>
       </div>
       <div class="mpanel" data-panel="answers" id="panel-answers" role="tabpanel" aria-labelledby="tab-answers" hidden>
+        <fieldset class="chd-only">
+          <legend>Name the chord by</legend>
+          <div class="seg">
+            <input type="radio" name="chAns" id="chAns-q" value="q" checked><label for="chAns-q">Quality only</label>
+            <input type="radio" name="chAns" id="chAns-rq" value="rq"><label for="chAns-rq">Root + quality</label>
+          </div>
+        </fieldset>
+        <fieldset class="chd-only">
+          <legend>Inversions</legend>
+          <div class="seg">
+            <input type="radio" name="chInv" id="chInv-words" value="words" checked><label for="chInv-words">Root, 1st, 2nd</label>
+            <input type="radio" name="chInv" id="chInv-figs" value="figs"><label for="chInv-figs">Figured bass</label>
+            <input type="radio" name="chInv" id="chInv-off" value="off"><label for="chInv-off">Don't ask</label>
+          </div>
+        </fieldset>
         <fieldset class="notes-only">
           <legend>Answer with</legend>
           <div class="seg">
@@ -1437,7 +1465,7 @@ function initSkinMenu() {
 }
 
 const DEFAULT_RANGE = () => ({ treble: [0, 8], bass: [0, 8], alto: [0, 8] });
-const settings = { newbie: false, clef: 'treble', range: DEFAULT_RANGE(), answer: 'names', labels: 'c', game: 'notes', ivl: 'easy', keys: ['C', 'G', 'F'], expert: false, filter: 'all', acc: 'off', mode: 'arcade', names: 'letters', sound: true };
+const settings = { chd: 'medium', chAns: 'q', chInv: 'words', newbie: false, clef: 'treble', range: DEFAULT_RANGE(), answer: 'names', labels: 'c', game: 'notes', ivl: 'easy', keys: ['C', 'G', 'F'], expert: false, filter: 'all', acc: 'off', mode: 'arcade', names: 'letters', sound: true };
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
@@ -1457,12 +1485,14 @@ function bottomY(staff) {
 const yOf = (staff, p) => bottomY(staff) - p * g / 2;
 const staffLeft = () => 3.1 * g;
 const isIvl = () => settings.game === 'intervals';
-const maxSig = () => isIvl() ? Math.max(0, ...settings.keys.map(id => Math.abs(KEY_BY_ID[id].sig))) : expertOn() ? Math.max(0, ...expertKeys().map(id => Math.abs(KEY_BY_ID[id].sig))) : 0;
+const isChd = () => settings.game === 'chords';
+const keyGame = () => isIvl() || isChd();   // games that read under a key signature
+const maxSig = () => keyGame() ? Math.max(0, ...keyList().map(id => Math.abs(KEY_BY_ID[id].sig))) : expertOn() ? Math.max(0, ...expertKeys().map(id => Math.abs(KEY_BY_ID[id].sig))) : 0;
 const reefX = () => (7.8 + (maxSig() ? maxSig() * .95 + .4 : 0) + (newbieOn() ? 2.4 : 0)) * g;                                  // the rocks: a boat that reaches here is lost
 const seaY = () => H - 2 * g;                                 // waterline of the band below the staff
 const lampPos = () => ({ x: 1.55 * g, y: sky + 1.6 * g });
 const spawnX = () => W + 2.5 * g;
-const endX = n => reefX() + ((n.kind === 'ivl' ? n.showAcc != null : n.keyed ? n.shown != null : n.acc) ? 2.4 : 1.3) * g;
+const endX = n => reefX() + ((n.kind === 'chd' ? n.tones.some(t => t.show != null) && 1.6 : n.kind === 'ivl' ? n.showAcc != null : n.keyed ? n.shown != null : n.acc) ? 2.4 : 1.3) * g;
 const noteX = n => spawnX() - n.u * (spawnX() - endX(n));
 
 function resize() {
@@ -1489,6 +1519,7 @@ const PC_NAMES = { letters: ['C', 'C♯/D♭', 'D', 'D♯/E♭', 'E', 'F', 'F♯
                    solfege: ['Do', 'Di/Ra', 'Re', 'Ri/Me', 'Mi', 'Fa', 'Fi/Se', 'Sol', 'Si/Le', 'La', 'Li/Te', 'Ti'] };
 function midiName(m, withOct) { const nm = PC_NAMES[settings.names][((m % 12) + 12) % 12]; return withOct && settings.names === 'letters' ? nm + (Math.floor(m / 12) - 1) : nm; }
 function labelOf(n) {
+  if (n.kind === 'chd') return chdSay(n);
   if (n.kind !== 'ivl') return nameOf(n);
   return (settings.ivl === 'easy' ? ORD[n.ivl.n] : n.ivl.id) + (settings.names === 'solfege' ? ' · ' + SYL[n.ivl.id] : '');
 }
@@ -1577,7 +1608,7 @@ let attractKey = 'C', drillIvls = null, lastIvl = null;
 const activeKey = () => KEY_BY_ID[(game.running && game.key) || attractKey] || KEY_BY_ID.C;
 /* ---------- Expert (Note reading): Hard for levels 1-2, then a new key signature every level ----------
    Keys stop at 5 sharps or flats: beyond that the music needs E♯, B♯, C♭ or F♭, which the answer pad doesn't have. */
-const expertOn = () => !isIvl() && settings.expert;
+const expertOn = () => !keyGame() && settings.expert;
 const keyedNow = () => expertOn() && game.running && game.keyOn;
 // C major is left out of Expert: with no signature there is nothing to read
 const expertKeys = () => { const k = settings.keys.filter(id => KEY_BY_ID[id] && KEY_BY_ID[id].sig !== 0 && Math.abs(KEY_BY_ID[id].sig) <= 5); return k.length ? k : ['G', 'D', 'A', 'F', 'Bb', 'Eb']; };
@@ -1599,7 +1630,7 @@ function dealExpertKey(avoid) {
 }
 function pickKey(avoid) {
   if (expertOn() && game.running) return dealExpertKey(avoid);
-  const ks = expertOn() ? expertKeys() : settings.keys.filter(id => KEY_BY_ID[id]);
+  const ks = expertOn() ? expertKeys() : keyList().filter(id => KEY_BY_ID[id]);
   const pool = ks.length > 1 ? ks.filter(id => id !== avoid) : ks;
   return pool[Math.floor(Math.random() * pool.length)] || 'C';
 }
@@ -1658,8 +1689,145 @@ function makeInterval() {
   const showAcc = acc2 !== keyAccFor(key, li2) ? acc2 : null;
   return { kind: 'ivl', staff: st, p, d, acc: key.acc, p2: p + v.n - 1, d2, acc2, showAcc, ivl: v, key: key.id, u: 0, flash: 0, jit: 0, bob: Math.random() * 6, sail: Math.random() < .5 };
 }
+/* ---------- CHORDS (2026-12-16; spec docs/chords-spec.md, preview docs/chords-preview.html) ----------
+   One boat = one stacked chord under the key signature: only accidentals the key doesn't give are printed.
+   Stages 1-6 (difficulty picks the start; Levels mode moves up a stage every 2 levels). Answer: quality, or root + quality,
+   then the inversion (words or figured bass) unless the student turned it off. */
+const CHD_Q = { M: { n: 'Major', s: [4, 7], l: 'major' }, m: { n: 'minor', s: [3, 7], l: 'minor' }, d: { n: 'dim', s: [3, 6], l: 'diminished' }, A: { n: 'aug', s: [4, 8], l: 'augmented' },
+  M7: { n: 'Maj7', s: [4, 7, 11], l: 'major 7th' }, D7: { n: '7', s: [4, 7, 10], l: 'dominant 7th' }, m7: { n: 'm7', s: [3, 7, 10], l: 'minor 7th' }, h7: { n: 'ø7', s: [3, 6, 10], l: 'half-diminished 7th' }, o7: { n: '°7', s: [3, 6, 9], l: 'diminished 7th' } };
+const CHD_TRI = ['M', 'm', 'd', 'A'], CHD_SEV = ['M7', 'D7', 'm7', 'h7', 'o7'];
+const CHD_INV = { 3: { words: ['Root', '1st', '2nd'], figs: ['5/3', '6', '6/4'] }, 4: { words: ['Root', '1st', '2nd', '3rd'], figs: ['7', '6/5', '4/3', '4/2'] } };
+const CHD_STAGES = {
+  1: { keys: k => k.sig === 0, q: ['M', 'm'], sev: 0, inv: false, sub: 'Major and minor in C' },
+  2: { keys: k => Math.abs(k.sig) <= 1, q: CHD_TRI, sev: 0, inv: false, sub: 'Adds diminished and augmented' },
+  3: { keys: k => Math.abs(k.sig) <= 3, q: CHD_TRI, sev: 0, inv: true, sub: 'Inversions: 6 and 6/4' },
+  4: { keys: k => Math.abs(k.sig) <= 3, q: [...CHD_TRI, ...CHD_SEV], sev: .6, inv: 'tri', sub: 'Seventh chords' },
+  5: { keys: () => true, q: [...CHD_TRI, ...CHD_SEV], sev: .6, inv: true, sub: 'Seventh inversions, every key' },
+  6: { keys: () => true, q: [...CHD_TRI, ...CHD_SEV], sev: .5, inv: true, chroma: true, sub: 'Accidentals against the key' }
+};
+const CHD_BASE = { easy: 1, medium: 3, hard: 5 };
+const CHD_EASE = { easy: 2.4, medium: 2.8, hard: 3.2 };
+const chdStage = () => Math.min(6, (CHD_BASE[settings.chd] || 1) + (game.running && settings.mode === 'arcade' ? Math.floor((game.level - 1) / 2) : 0));
+const chdKeys = () => MAJOR.filter(CHD_STAGES[chdStage()].keys).map(k => k.id);
+const keyList = () => isChd() ? chdKeys() : settings.keys;
+const chdAsksInv = () => settings.chInv !== 'off' && !!CHD_STAGES[chdStage()].inv;
+const accSign = a => ({ '-1': '♭', '0': '', '1': '♯' })[a] || '';
+const chdRootName = r => LETTERS[r.li] + accSign(r.a);
+function chdSpell(li, a, q) {   // chord tones in thirds from the root: [{li, a}]
+  const out = [{ li, a }];
+  CHD_Q[q].s.forEach((semi, i) => { const l2 = (li + 2 * (i + 1)) % 7; let a2 = a + semi - ((SEMI[l2] - SEMI[li] + 12) % 12); if (a2 > 6) a2 -= 12; if (a2 < -6) a2 += 12; out.push({ li: l2, a: a2 }); });
+  return out;
+}
+function chdQuality(t) {
+  const semis = t.slice(1).map(x => ((SEMI[x.li] + x.a) - (SEMI[t[0].li] + t[0].a) + 24) % 12);
+  return Object.keys(CHD_Q).find(k => CHD_Q[k].s.length === semis.length && CHD_Q[k].s.every((v, i) => v === semis[i]));
+}
+let lastChd = '';
+function makeChord() {
+  const S = CHD_STAGES[chdStage()], key = activeKey(), rnd = a => a[Math.floor(Math.random() * a.length)];
+  for (let t = 0; t < 400; t++) {
+    const sev = Math.random() < S.sev;
+    let tones, q;
+    if (S.chroma) { q = rnd(S.q.filter(x => sev ? CHD_SEV.includes(x) : CHD_TRI.includes(x))); tones = chdSpell(Math.floor(Math.random() * 7), rnd([-1, 0, 0, 1]), q); }
+    else {
+      // diatonic: the key's own notes stacked on a scale degree; aug (raised 5th) and dim 7 (lowered 7th) add one printed accidental
+      const root = (key.li + Math.floor(Math.random() * 7)) % 7;
+      tones = []; for (let i = 0; i < (sev ? 4 : 3); i++) { const li = (root + 2 * i) % 7; tones.push({ li, a: keyAccFor(key, li) }); }
+      q = chdQuality(tones);
+      if (q === 'M' && S.q.includes('A') && Math.random() < .25) { tones[2] = { li: tones[2].li, a: tones[2].a + 1 }; q = 'A'; }
+      if (q === 'h7' && Math.random() < .5) { tones[3] = { li: tones[3].li, a: tones[3].a - 1 }; q = 'o7'; }
+    }
+    if (!q || !S.q.includes(q) || tones.some(x => Math.abs(x.a) > 1)) continue;
+    const id = tones[0].li + ':' + tones[0].a + q; if (id === lastChd && t < 40) continue;
+    lastChd = id;
+    const inv = S.inv === true || (S.inv === 'tri' && tones.length === 3) ? Math.floor(Math.random() * tones.length) : 0;
+    return chdPlace(tones, q, inv, key);
+  }
+  return chdPlace([{ li: 0, a: 0 }, { li: 2, a: 0 }, { li: 4, a: 0 }], 'M', 0, KEY_BY_ID.C);
+}
+// voicing: the inversion decides the lowest note; close position above it. Grand staff: the bass note alone on the bass staff.
+function chdPlace(tones, q, inv, key) {
+  const order = tones.slice(inv).concat(tones.slice(0, inv)), out = [];
+  const put = (st, d, t) => out.push({ st, d, p: d - BOTTOM[st], li: t.li, a: t.a, show: t.a !== keyAccFor(key, t.li) ? t.a : null });
+  if (grand()) {
+    put('bass', 19 + ((order[0].li - 19) % 7 + 7) % 7, order[0]);   // A2-G3
+    let u = 30 + ((order[1].li - 30) % 7 + 7) % 7;                    // upper voices from E4
+    for (const t of tones.length === 3 ? [order[1], order[2], order[0]] : order.slice(1)) { while (letterIdx(u) !== t.li) u++; put('treble', u, t); u++; }
+  } else {
+    const st = settings.clef, lo = BOTTOM[st] - 2;
+    let d = lo + ((order[0].li - lo) % 7 + 7) % 7;
+    for (const t of order) { while (letterIdx(d) !== t.li) d++; put(st, d, t); d++; }
+  }
+  out.forEach((n, i) => { const pr = out[i - 1]; n.flip = !!(pr && pr.st === n.st && n.d - pr.d === 1 && !pr.flip); });
+  const b = out[0];
+  return { kind: 'chd', staff: b.st, p: b.p, d: b.d, acc: b.a, tones: out, q, inv, size: tones.length, root: tones[0], key: key.id,
+    u: 0, flash: 0, jit: 0, bob: Math.random() * 6, sail: Math.random() < .5 };
+}
+const chdTop = n => n.tones.reduce((m, t) => Math.min(m, yOf(t.st, t.p)), Infinity);
+const chdInvText = (n, inv = n.inv) => settings.chInv === 'figs' ? CHD_INV[n.size].figs[inv] : (inv ? CHD_INV[n.size].words[inv] + ' inv.' : 'root pos.');
+const chdSay = n => chdRootName(n.root) + ' ' + CHD_Q[n.q].l + (chdAsksInv() ? ' · ' + chdInvText(n) : '');
+function chdBells(n) { n.tones.forEach((t, i) => setTimeout(() => buoyBell(12 * (octave(t.d) + 1) + SEMI[t.li] + t.a), i * 90)); }
+function drawChordBoat(n, x, col, home) {
+  ctx.save();
+  if (home) { ctx.globalAlpha = 1 - home; ctx.translate(-home * home * 2 * g, home * home * 2.5 * g); }
+  drawHull(n, x, home);
+  const flip = n.tones.some(t => t.flip), l0 = x - 1.15 * g, l1 = x + (flip ? 2.55 : 1.15) * g;
+  ctx.strokeStyle = C.moon; ctx.lineWidth = Math.max(1, g * .08);
+  for (const st of new Set(n.tones.map(t => t.st))) {
+    const ps = n.tones.filter(t => t.st === st).map(t => t.p), lo = Math.min(...ps), hi = Math.max(...ps);
+    for (let lp = -2; lp >= lo; lp -= 2) { const ly = yOf(st, lp); ctx.beginPath(); ctx.moveTo(l0, ly); ctx.lineTo(l1, ly); ctx.stroke(); }
+    for (let lp = 10; lp <= hi; lp += 2) { const ly = yOf(st, lp); ctx.beginPath(); ctx.moveTo(l0, ly); ctx.lineTo(l1, ly); ctx.stroke(); }
+  }
+  let colN = 0;
+  for (const t of n.tones) {
+    wholeNote(x + (t.flip ? 1.4 * g : 0), yOf(t.st, t.p), col);
+    if (t.show == null) continue;
+    // chord accidentals ~70% of the key signature's size (David 2026-12-16), alternating two columns
+    const k = t.show === 0 ? .62 : .7;
+    ctx.fillStyle = col; ctx.font = `${4 * g * k}px ${F.music}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.fillText(ANY_ACC[t.show], x - (1.75 + (colN++ % 2) * .95) * g, yOf(t.st, t.p) + ACC_DROP[t.show] * g * k);
+  }
+  ctx.restore();
+}
+// the answer pad: taps build the answer; it is judged when the last asked part is picked
+let chPick = { boat: null, root: null, acc: 0, q: null, inv: null };
+function chdCur() { const n = notes[0] || null; if (chPick.boat !== n) chPick = { boat: n, root: null, acc: 0, q: null, inv: null }; return chPick; }
+function buildChdPad() {
+  const k = $('keys'), P = chdCur(), S = CHD_STAGES[chdStage()], rq = settings.chAns === 'rq';
+  k.innerHTML = ''; k.classList.remove('ivl'); k.classList.add('chd');
+  const now = rq && P.root == null ? 'root' : P.q == null ? 'q' : 'inv';
+  const row = (cls, label) => { const r = document.createElement('div'); r.className = 'row ' + cls + (now === cls ? ' now' : ''); r.innerHTML = `<b>${label}</b>`; k.appendChild(r); return r; };
+  const btn = (r, html, on, fn, extra = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = (on ? 'on ' : '') + extra; b.innerHTML = html;
+    b.addEventListener('pointerdown', e => { e.preventDefault(); ensureAudio(); fn(b); }); r.appendChild(b); return b; };
+  if (rq) {
+    const r = row('root', 'Root');
+    for (let li = 0; li < 7; li++) btn(r, LETTERS[li], P.root === li, () => { chdCur().root = li; buildChdPad(); });
+    [-1, 0, 1].forEach(a => btn(r, ANY_ACC[a], P.acc === a, () => { chdCur().acc = a; buildChdPad(); }, 'sgn').setAttribute('aria-label', ['flat', 'natural', 'sharp'][a + 1]));
+  }
+  const rq2 = row('q', 'Quality');
+  for (const q of S.q) btn(rq2, CHD_Q[q].n, P.q === q, () => { const c = chdCur(); if (rq && c.root == null) { focusToast('Tap the root first'); return; } c.q = q; c.inv = null; buildChdPad(); chdTry(); }).title = CHD_Q[q].l;
+  if (chdAsksInv()) {
+    const size = P.q ? CHD_Q[P.q].s.length + 1 : S.q.some(q => CHD_SEV.includes(q)) ? 4 : 3, r = row('inv', 'Inversion');
+    (settings.chInv === 'figs' ? CHD_INV[size].figs : CHD_INV[size].words).forEach((w, i) => {
+      const b = btn(r, settings.chInv === 'figs' ? `<span class="fig">${w.split('/').map(x => `<span>${x}</span>`).join('')}</span>` : w, P.inv === i, () => { const c = chdCur(); if (c.q == null) return; c.inv = i; chdTry(); });
+      b.disabled = P.q == null; b.setAttribute('aria-label', CHD_INV[size].words[i] === 'Root' ? 'Root position' : CHD_INV[size].words[i] + ' inversion');
+    });
+  }
+}
+function chdTry() {
+  const P = chdCur(), n = P.boat;
+  if (!n || !canAnswer() || n.kind !== 'chd' || P.q == null || (chdAsksInv() && P.inv == null)) return;
+  const rq = settings.chAns === 'rq';
+  const ok = P.q === n.q && (!rq || (P.root === n.root.li && P.acc === n.root.a)) && (!chdAsksInv() || P.inv === n.inv);
+  const size = CHD_Q[P.q].s.length + 1;
+  const guess = (rq ? LETTERS[P.root] + accSign(P.acc) + ' ' : '') + CHD_Q[P.q].l + (chdAsksInv() ? ' · ' + (settings.chInv === 'figs' ? CHD_INV[size].figs[P.inv] : CHD_INV[size].words[P.inv] === 'Root' ? 'root pos.' : CHD_INV[size].words[P.inv] + ' inv.') : '');
+  chPick = { boat: ok ? null : n, root: null, acc: 0, q: null, inv: null };
+  settle(n, ok, guess);
+  buildChdPad();
+}
 function makeNote() {
   if (isIvl()) return makeInterval();
+  if (isChd()) return makeChord();
   const c = candidates();
   let pick = c[0];
   if (drill) pick = drillPick(drill, drillNear(), (a, b) => drillKey(a) === drillKey(b));
@@ -1690,15 +1858,15 @@ const needsAcc = () => settings.acc === 'on' || (drill && drill.some(d => d.acc 
 // chromatic solfège with accidentals is the hardest reading, so it starts 35% slower (the level curve still speeds it up)
 // intervals take much longer to read, and Hard's full pad longer still
 const IVL_EASE = { easy: 2.25, medium: 2.6, hard: 3 };   // intervals start slow (level 1 boat: 18 / 21 / 24 s)…
-const newbieOn = () => !isIvl() && settings.newbie;
-const easeFactor = () => isIvl() ? IVL_EASE[settings.ivl] : newbieOn() ? 2 : (settings.names === 'solfege' && needsAcc()) ? 1.35 : 1;   // Newbie: level 1 boat 16 s (was 12 s; David 2026-11-17: too fast)
+const newbieOn = () => !keyGame() && settings.newbie;
+const easeFactor = () => isIvl() ? IVL_EASE[settings.ivl] : isChd() ? CHD_EASE[settings.chd] : newbieOn() ? 2 : (settings.names === 'solfege' && needsAcc()) ? 1.35 : 1;   // Newbie: level 1 boat 16 s (was 12 s; David 2026-11-17: too fast)
 function tuning() {
   if (!game.running) return { T: 8.5, I: 2.4 };
   const k = easeFactor();
   if (settings.mode === 'practice') return { T: 9 * k, I: 3 * k };
   if (settings.mode === 'sprint') return { T: 6 * k, I: 0 };
   const L = game.level - 1;
-  const decay = isIvl() ? .90 : newbieOn() ? .95 : .88;           // Newbie speeds up gently (5% a level; was 8%)           // …then pick up 10% per level, reaching the old pace around level 10
+  const decay = keyGame() ? .90 : newbieOn() ? .95 : .88;           // Newbie speeds up gently (5% a level; was 8%)           // …then pick up 10% per level, reaching the old pace around level 10
   const p = game.pace || 1;                                                      // speed follows accuracy (see adaptPace)
   return { T: Math.max(1.3 * k, 8 * k * Math.pow(decay, L) / p), I: Math.max(.5 * k, 2.8 * k * Math.pow(decay + .01, L) / p) };
 }
@@ -1733,7 +1901,8 @@ function startGame() {
   game.keyBag = null; game.key = pickKey(); game.keyPending = false; game.pendingSplash = null; game.sinceKey = 0; lastIvl = null; game.keyOn = false; game.hold = 0;
   tideUp();
   if (expertOn() && settings.mode !== 'arcade') { game.keyOn = true; keySplash('Read the key signature'); }
-  else if (settings.mode === 'arcade') levelSplash(1, isIvl() ? keySub() : expertOn() ? 'New keys from level ' + EXPERT_FROM : null);
+  else if (settings.mode === 'arcade') levelSplash(1, keyGame() ? keySub() : expertOn() ? 'New keys from level ' + EXPERT_FROM : null);
+  else if (isChd()) banner = { text: 'CHORDS', sub: CHD_STAGES[chdStage()].sub, life: SPLASH };
   else if (isIvl() && settings.ivl === 'easy') banner = { text: keyName(game.key).toUpperCase() + ' MAJOR', sub: 'Keep the lamp lit', life: SPLASH };
 }
 
@@ -1745,7 +1914,7 @@ function endGame() {
   const mins = Math.max(game.elapsed, 1) / 60;
   let isBest = false;
   logRun();
-  lastRun = (!drill && !drillIvls && settings.mode !== 'practice' && !newbieOn()) ? { score: game.score, hits: game.hits, acc, level: settings.mode === 'arcade' ? game.level : null, mode: settings.mode, diff: currentLevel(), clef: settings.clef, answer: isIvl() ? 'intervals' : settings.answer, names: settings.names } : null;
+  lastRun = (!drill && !drillIvls && settings.mode !== 'practice' && !newbieOn() && !isChd()) ? { score: game.score, hits: game.hits, acc, level: settings.mode === 'arcade' ? game.level : null, mode: settings.mode, diff: currentLevel(), clef: settings.clef, answer: isIvl() ? 'intervals' : settings.answer, names: settings.names } : null;
   if (lastRun) lastRun.wasGuest = isGuest();
   syncSaveBox(true);
   if (newbieOn() && settings.mode !== 'practice' && !drill) {
@@ -1773,7 +1942,7 @@ function endGame() {
     el.innerHTML = `${nameOf(s)}${s.key ? ' <span class="staffname">in ' + keyName(s.key) + ' major</span>' : ''}${multiStaff ? ' <span class="staffname">' + s.staff + '</span>' : ''}<em>missed ${s.miss}×</em>`;
     tb.appendChild(el);
   }
-  $('res-drill').hidden = !trouble.length;
+  $('res-drill').hidden = !trouble.length || isChd();
   $('res-drill').onclick = () => { if (isIvl()) { drillIvls = trouble.map(s => s.ivlKey); drill = null; } else { drill = trouble.map(s => ({ staff: s.staff, p: s.p, acc: s.acc })); drillIvls = null; } $('mode-practice').checked = true; settings.mode = 'practice'; $('mode-desc').textContent = MODE_DESC.practice; startGame(); };
   $('results').hidden = false;
   showOverlay(wasDrill ? 'Drill complete' : settings.mode === 'sprint' ? 'Time' : 'The lamp goes dark',
@@ -1902,10 +2071,10 @@ function applySettingsFromUrl() {
   // "Student picks" clef (2026-12-09): 'pick' is never applied as a clef; the student's own (or the card) decides, and the teacher's ranges are skipped
   const pickClef = s.clef === 'pick' && !(window.MTGTest && MTGTest.active);
   try {
-    if (['notes', 'intervals'].includes(s.game)) { settings.game = s.game; $('gametype-' + s.game).checked = true; set.add('game'); }
+    if (['notes', 'intervals', 'chords'].includes(s.game)) { settings.game = s.game; $('gametype-' + s.game).checked = true; set.add('game'); }
     if (['newbie', 'easy', 'medium', 'hard', 'expert'].includes(s.level)) {
       // the same mapping as "Use these settings": Intervals has no Newbie or Expert
-      applyLevel(isIvl() && s.level === 'expert' ? 'hard' : isIvl() && s.level === 'newbie' ? 'easy' : s.level);
+      applyLevel(keyGame() && s.level === 'expert' ? 'hard' : keyGame() && s.level === 'newbie' ? 'easy' : s.level);
       set.add('level'); if (isIvl()) set.add('ivl');
     }
     // the radios in the start screen and More options (applySettings reads them)
@@ -2124,19 +2293,20 @@ function readDay() {
 function writeDay(d) { try { localStorage.setItem(DAY_KEY, JSON.stringify(d)); } catch {} }
 // the teacher sees letter names (with the key for Expert notes), whatever names the student plays with
 function teacherLabel(n) {
+  if (n.kind === 'chd') return chdRootName(n.root) + ' ' + CHD_Q[n.q].n + (n.inv ? ' ' + CHD_INV[n.size].figs[n.inv] : '') + ' in ' + keyName(n.key);
   if (n.kind === 'ivl') return settings.ivl === 'easy' ? ORD[n.ivl.n] : n.ivl.id;
   const l = LETTERS[letterIdx(n.d)] + ({ '-1': '♭', '0': '', '1': '♯' })[n.acc] + octave(n.d);
   return n.keyed ? `${l} in ${keyName(n.key)}` : l;
 }
 function logAnswer(n, ok) {
-  MTG_HIST.note('tidal', n.kind === 'ivl' ? [teacherLabel(n), 'Intervals']
+  MTG_HIST.note('tidal', n.kind === 'chd' ? [teacherLabel(n), 'Chords', n.size === 4 ? 'Seventh chords' : 'Triads'] : n.kind === 'ivl' ? [teacherLabel(n), 'Intervals']
     : [teacherLabel(n), { treble: 'Treble clef notes', bass: 'Bass clef notes', alto: 'Alto clef notes' }[n.staff], (n.p <= -2 || n.p >= 10) ? 'Ledger lines' : null], ok);
   const d = readDay(); if (!d) return;
   const now = Date.now();
   if (d.last && now - d.last <= 2 * 60000) d.ms += now - d.last;   // gaps over 2 minutes don't count as practice (was 10 until 2026-11-18)
   d.first = d.first || now; d.last = now;
   d.answers++; if (ok) d.correct++;
-  const gk = isIvl() ? 'intervals' : 'notes', gb = d.by_game[gk] || (d.by_game[gk] = [0, 0]); gb[1]++; if (ok) gb[0]++;
+  const gk = isChd() ? 'chords' : isIvl() ? 'intervals' : 'notes', gb = d.by_game[gk] || (d.by_game[gk] = [0, 0]); gb[1]++; if (ok) gb[0]++;
   const lab = teacherLabel(n), m = d.missed[lab] || (d.missed[lab] = [0, 0]); m[1]++; if (!ok) m[0]++;
   writeDay(d); scheduleSync();
 }
@@ -2145,7 +2315,7 @@ function logRun() {
   MTG_HIST.run('tidal', { score: game.score, level: settings.mode === 'arcade' ? game.level : 0, acc: total ? Math.round(100 * game.hits / total) : 0 });
   const d = readDay(); if (!d) return;
   d.games++; d.best_score = Math.max(d.best_score, game.score); d.best_level = Math.max(d.best_level, settings.mode === 'arcade' ? game.level : 0);
-  d.runs.push({ s: game.score, a: total ? Math.round(100 * game.hits / total) : 0, l: settings.mode === 'arcade' ? game.level : 0, g: isIvl() ? 'i' : 'n', d: currentLevel(), m: settings.mode, t: Date.now() });
+  d.runs.push({ s: game.score, a: total ? Math.round(100 * game.hits / total) : 0, l: settings.mode === 'arcade' ? game.level : 0, g: isChd() ? 'c' : isIvl() ? 'i' : 'n', d: currentLevel(), m: settings.mode, t: Date.now() });
   d.runs = d.runs.slice(-20);
   writeDay(d); syncProgress();
 }
@@ -2171,7 +2341,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) syncP
 
 /* ---------- assignment (set by the teacher, shown to the class) ---------- */
 let classAssign = null, classAssigns = {};   // the main class's assignment; every class's, by code
-const GAME_TITLE = { notes: 'Note reading', intervals: 'Intervals' };
+const GAME_TITLE = { notes: 'Note reading', intervals: 'Intervals', chords: 'Chords' };
 const MODE_TITLE2 = { arcade: 'Levels', sprint: 'Speed round', practice: 'Practice' };
 const assignText = a => [GAME_TITLE[a.game] || 'Note reading', DIFF_TITLE[a.level] || 'Easy', CLEF_SHORT[a.clef] || 'Treble', MODE_TITLE2[a.mode] || 'Levels'].join(' · ');
 function renderAssignment() {
@@ -2447,6 +2617,11 @@ function quitToHarbor() { toHarbor(); }
 function record(n, ok) {
   newbieRecord(n, ok);
   logAnswer(n, ok);
+  if (n.kind === 'chd') {
+    const k = 'chd:' + n.q, s = game.stats[k] || (game.stats[k] = { ivlKey: k, label: CHD_Q[n.q].l + ' chords', seen: 0, miss: 0 });
+    if (ok) s.seen++; else s.miss++;
+    return;
+  }
   if (n.kind === 'ivl') {
     const k = 'ivl:' + ivlKey(n.ivl);
     const s = game.stats[k] || (game.stats[k] = { ivlKey: ivlKey(n.ivl), label: settings.ivl === 'easy' ? ORD[n.ivl.n] : n.ivl.id, d: n.ivl.semis, seen: 0, miss: 0 });
@@ -2465,11 +2640,11 @@ function boatDone() {
     if (settings.mode !== 'arcade' && game.sinceKey >= 8 && expertKeys().length > 1) game.keyPending = true;
     return;
   }
-  if (!isIvl()) return;
+  if (!keyGame()) return;
   game.sinceKey = (game.sinceKey || 0) + 1;
-  if (settings.mode !== 'arcade' && game.sinceKey >= 6 && settings.keys.length > 1) game.keyPending = true;
+  if (settings.mode !== 'arcade' && game.sinceKey >= 6 && keyList().length > 1) game.keyPending = true;
 }
-const keySub = () => settings.ivl === 'easy' ? keyName(game.key) + ' major' : 'New key signature';
+const keySub = () => isChd() ? CHD_STAGES[chdStage()].sub + (keyList().length > 1 ? ' · new key' : '') : settings.ivl === 'easy' ? keyName(game.key) + ' major' : 'New key signature';
 function applyPendingKey() {
   if (expertOn()) {
     const first = !game.keyOn;
@@ -2482,7 +2657,7 @@ function applyPendingKey() {
   }
   game.key = pickKey(game.key); game.keyPending = false; game.sinceKey = 0;
   if (game.pendingSplash) { levelSplash(game.pendingSplash, keySub()); game.pendingSplash = null; }
-  else banner = { text: settings.ivl === 'easy' ? keyName(game.key).toUpperCase() + ' MAJOR' : 'NEW KEY', sub: settings.ivl === 'easy' ? 'Change of key' : 'Read the key signature', life: SPLASH };
+  else banner = { text: isIvl() && settings.ivl === 'easy' ? keyName(game.key).toUpperCase() + ' MAJOR' : 'NEW KEY', sub: isIvl() && settings.ivl === 'easy' ? 'Change of key' : 'Read the key signature', life: SPLASH };
 }
 const SPLASH = 1.8;
 function levelSplash(L, sub) { banner = { text: 'LEVEL ' + L, sub: sub || (L > 1 ? 'Faster boats ahead' : 'Keep the lamp lit'), life: SPLASH }; beam.glow = 1; }
@@ -2490,6 +2665,7 @@ function levelSplash(L, sub) { banner = { text: 'LEVEL ' + L, sub: sub || (L > 1
 // the right line or space (both notes for an interval) glows across the staff for a moment after a miss
 let rightMarks = [];
 function showRight(n, life) {
+  if (n.kind === 'chd') { rightMarks = n.tones.map(t => ({ staff: t.st, p: t.p, life, max: life })); return; }
   const ps = n.kind === 'ivl' ? [n.p, n.p2] : [n.p];
   rightMarks = ps.map(p => ({ staff: n.staff, p, life, max: life }));
 }
@@ -2507,13 +2683,14 @@ function guideHome(n, withSound) {
   const x = noteX(n), y = yOf(n.staff, n.p);
   homeward.push({ n, x, t: 0 });
   beam.x = x; beam.y = y; beam.glow = 1;
-  floaters.push({ x, y: (n.kind === 'ivl' ? yOf(n.staff, n.p2) : y) - 1.8 * g, text: (withSound ? '✓ ' : '') + labelOf(n), color: C.lamp, life: 1.3, max: 1.3 });
+  floaters.push({ x, y: (n.kind === 'chd' ? chdTop(n) : n.kind === 'ivl' ? yOf(n.staff, n.p2) : y) - 1.8 * g, text: (withSound ? '✓ ' : '') + labelOf(n), color: C.lamp, life: 1.3, max: 1.3 });
   for (let i = 0; i < (reduceMotion ? 5 : 12); i++) {
     const a = Math.random() * Math.PI * 2, s = (Math.random() * .8 + .3) * g * 4;
     particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .6, max: .6, c: C.lamp, grav: 0 });
   }
   if (withSound) {
-    if (n.kind === 'ivl') {
+    if (n.kind === 'chd') { chdBells(n); setTimeout(() => n.tones.forEach(t => buoyBell(12 * (octave(t.d) + 1) + SEMI[t.li] + t.a)), 120 * n.tones.length + 250); }
+    else if (n.kind === 'ivl') {
       const f1 = midiOf(n), f2 = midiOf({ d: n.d2, acc: n.acc2 });
       buoyBell(f1); setTimeout(() => buoyBell(f2), 320); setTimeout(() => { buoyBell(f1); buoyBell(f2); }, 700);
     } else buoyBell(midiOf(n));
@@ -2571,7 +2748,7 @@ function onMidi(e) {
   const [st, note, vel] = e.data;
   if ((st & 0xf0) !== 0x90 || !vel) return;                         // note-on only
   const b = $('midi-btn'); b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping');
-  if (view() === 'game' && game.running && !game.paused && !isIvl()) answerMidi(note);
+  if (view() === 'game' && game.running && !game.paused && !keyGame()) answerMidi(note);
 }
 // MIDI answers by pitch, so either spelling of a black key counts (like the on-screen piano)
 const PC_SPELL = [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [3, 0], [3, 1], [4, 0], [4, 1], [5, 0], [5, 1], [6, 0]];
@@ -2631,7 +2808,7 @@ function settle(n, ok, guessText) {
     if (settings.mode === 'arcade' && game.hits % 8 === 0) {
       game.level++; tideUp(); game.pace = 1 + (game.pace - 1) / 2;
       if (expertOn() && game.level >= EXPERT_FROM) { game.keyPending = true; game.pendingSplash = game.level; }
-      else if (isIvl() && settings.keys.length > 1) { game.keyPending = true; game.pendingSplash = game.level; }
+      else if (isChd() || (isIvl() && settings.keys.length > 1)) { game.keyPending = true; game.pendingSplash = game.level; }
       else levelSplash(game.level);
     }
     boatDone();
@@ -2642,11 +2819,11 @@ function settle(n, ok, guessText) {
     n.flash = .45; n.jit = .3;
     record(n, false);
     // corrective feedback: name the right answer, light its line or space, and play it
-    const right = n.kind === 'ivl' ? ivlSay(ivlKey(n.ivl)) : settings.answer === 'exact' ? nameOf(n) : nameOf(n, false);
-    floaters.push({ x: noteX(n), y: yOf(n.staff, n.kind === 'ivl' ? Math.max(n.p, n.p2) : n.p) - 1.8 * g, text: '✗ Not ' + guessText + ' — it\u2019s ' + right, color: C.flare, life: 1.1, max: 1.1 });
+    const right = n.kind === 'chd' ? chdSay(n) : n.kind === 'ivl' ? ivlSay(ivlKey(n.ivl)) : settings.answer === 'exact' ? nameOf(n) : nameOf(n, false);
+    floaters.push({ x: noteX(n), y: (n.kind === 'chd' ? chdTop(n) : yOf(n.staff, n.kind === 'ivl' ? Math.max(n.p, n.p2) : n.p)) - 1.8 * g, text: '✗ Not ' + guessText + ' — it\u2019s ' + right, color: C.flare, life: 1.1, max: 1.1 });
     showRight(n, .9);
     if (settings.mode !== 'arcade') tone(150, .2, 'triangle', .08, 120);
-    setTimeout(() => { if (n.kind === 'ivl') { buoyBell(midiOf(n)); buoyBell(midiOf({ d: n.d2, acc: n.acc2 })); } else buoyBell(midiOf(n)); }, 180);
+    setTimeout(() => { if (n.kind === 'chd') chdBells(n); else if (n.kind === 'ivl') { buoyBell(midiOf(n)); buoyBell(midiOf({ d: n.d2, acc: n.acc2 })); } else buoyBell(midiOf(n)); }, 180);
   }
   hud();
 }
@@ -2660,7 +2837,8 @@ function wreck(n) {
   }
   floaters.push({ x: reefX() + 5 * g, y: y - 1.8 * g, text: '✗ That was ' + labelOf(n), color: C.flare, life: 1.8, max: 1.8 });
   showRight(n, 1.2);
-  if (settings.answer !== 'names' && !isIvl()) flashPiano(pianoKeysFor(midiOf(n), settings.answer === 'exact'), 'show', 1200);
+  if (settings.answer !== 'names' && !keyGame()) flashPiano(pianoKeysFor(midiOf(n), settings.answer === 'exact'), 'show', 1200);
+  if (n.kind === 'chd') setTimeout(() => chdBells(n), 150);
   foghorn();
   game.lost++; game.streak = 0; record(n, false); adaptPace(false); boatDone();
   if (settings.mode === 'arcade') { loseLight(2); if (game.lamps <= 0) { hud(); endGame(); return; } }
@@ -2896,7 +3074,7 @@ function drawStaves() {
     ctx.globalAlpha = .95; ctx.fillStyle = C.moon;
     ctx.font = `${4 * g}px ${F.music}`; ctx.textBaseline = 'alphabetic'; ctx.textAlign = 'left';
     ctx.fillText(GLYPH[st], staffLeft() + .35 * g, yOf(st, 0) - CLEF_LIFT[st] * g);   // Noto Music: 1em = staff height, baseline on the bottom line
-    if (isIvl() || keyedNow()) drawKeySig(st, activeKey());
+    if (keyGame() || keyedNow()) drawKeySig(st, activeKey());
     if (newbieOn()) drawNewbieLabels(st);
   }
   drawNewbieGuide();
@@ -2910,6 +3088,7 @@ function drawStaves() {
 function drawBoat(n, x, col, home) {
   const y = yOf(n.staff, n.p);
   if (n.kind === 'ivl') return drawIvlBoat(n, x, col, home);
+  if (n.kind === 'chd') return drawChordBoat(n, x, col, home);
   ctx.save();
   if (home) { ctx.globalAlpha = 1 - home; ctx.translate(-home * home * 2 * g, home * home * 2.5 * g); }
   // hull
@@ -3042,8 +3221,9 @@ function buildIvlPad() {
   }
 }
 function buildKeys() {
-  if (isIvl()) return buildIvlPad();
-  $('keys').classList.remove('ivl');
+  if (isIvl()) { $('keys').classList.remove('chd'); return buildIvlPad(); }
+  if (isChd()) return buildChdPad();
+  $('keys').classList.remove('ivl', 'chd');
   const k = $('keys'), withAcc = needsAcc(); k.innerHTML = '';
   for (let i = 0; i < 7; i++) {
     const col = document.createElement('div'); col.className = 'col';
@@ -3099,7 +3279,7 @@ function flashPiano(keys, cls, ms = 260) {
 // in exact mode on a scrolling piano, keep the lead boat's key in view
 let pianoFollow = null;
 function followLead() {
-  if (settings.answer !== 'exact' || isIvl() || !notes[0] || !game.running) return;
+  if (settings.answer !== 'exact' || keyGame() || !notes[0] || !game.running) return;
   const m = midiOf(notes[0]); if (m === pianoFollow) return; pianoFollow = m;
   const wrap = $('piano-wrap'); if (wrap.scrollWidth <= wrap.clientWidth) return;
   const k = pianoKeysFor(m, true)[0]; if (!k) return;
@@ -3121,18 +3301,19 @@ function syncNewbieTip() {
 }
 function syncPad() {
   syncNewbieTip();
-  const acc = needsAcc(), piano = settings.answer !== 'names' && !isIvl();
+  const acc = needsAcc(), piano = settings.answer !== 'names' && !keyGame();
   $('keys').hidden = piano; $('piano-wrap').hidden = !piano;
   if (piano) { buildPiano(); pianoFollow = null; }
   buildKeys();
   // keyboard-only parts are wrapped in .kbd-hint, which phones and tablets hide
   const kb = t => `<span class="kbd-hint">${t}</span>`;
-  $('hint').innerHTML = isIvl()
+  $('hint').innerHTML = isChd() ? kb('Tap ' + (settings.chAns === 'rq' ? 'the root, then the quality' : 'the quality') + (chdAsksInv() ? ', then the inversion' : '') + ' · <kbd>Esc</kbd> to pause or quit')
+    : isIvl()
     ? kb((settings.ivl === 'easy' ? 'Keyboard: <kbd>2</kbd>–<kbd>8</kbd> to answer' : 'Keyboard: <kbd>2</kbd>–<kbd>8</kbd> for major or perfect · <kbd>Shift</kbd> for minor or diminished' + (settings.ivl === 'hard' ? ' · <kbd>Alt</kbd>/<kbd>Option</kbd> for augmented · <kbd>Shift</kbd>+<kbd>Alt</kbd> for diminished 2, 3, 6, 7' : '')) + ' · <kbd>Esc</kbd> to pause or quit')
     : settings.answer === 'exact'
     ? 'Click or tap the exact key · the dot marks middle C' + kb(' · <kbd>Esc</kbd> to pause or quit')
     : kb('Keyboard: <kbd>A</kbd>–<kbd>G</kbd> to answer' + (acc ? ' · hold <kbd>Shift</kbd> for ♯, <kbd>Option</kbd> for ♭' : '') + ' · <kbd>Esc</kbd> to pause or quit');
-  if (midiState === 'ready' && !isIvl()) $('hint').innerHTML = '<b style="color:var(--safe)">MIDI keyboard on</b> · ' + $('hint').innerHTML;
+  if (midiState === 'ready' && !keyGame()) $('hint').innerHTML = '<b style="color:var(--safe)">MIDI keyboard on</b> · ' + $('hint').innerHTML;
 }
 
 /* ---------- range picker ---------- */
@@ -3217,6 +3398,7 @@ $('key-presets').addEventListener('click', e => {
 });
 const same = (a, b) => a[0] === b[0] && a[1] === b[1];
 function currentLevel() {
+  if (isChd()) return settings.chd;
   if (isIvl()) { const a = settings.keys.slice().sort().join(), b = KEY_PRESET[settings.ivl].slice().sort().join(); return a === b ? settings.ivl : 'custom'; }
   if (settings.filter !== 'all') return 'custom';
   const all = s => ['treble', 'bass', 'alto'].every(st => same(settings.range[st], s(st)));
@@ -3226,6 +3408,7 @@ function currentLevel() {
   return 'custom';
 }
 function applyLevel(lv) {
+  if (isChd()) { settings.chd = ['easy', 'medium', 'hard'].includes(lv) ? lv : lv === 'expert' ? 'hard' : 'easy'; return; }
   if (isIvl()) { settings.ivl = lv; settings.keys = KEY_PRESET[lv].slice(); $('ivl-' + lv).checked = true; return; }
   settings.expert = lv === 'expert'; settings.newbie = lv === 'newbie';
   settings.acc = lv === 'easy' || lv === 'newbie' ? 'off' : 'on';
@@ -3246,7 +3429,11 @@ function syncSimple() {
   $('tab-keys').hidden = !(isIvl() || settings.expert);
   $('desc-expert').textContent = 'Like Hard, then a new key signature every level from level ' + EXPERT_FROM;
   $('custom-note').hidden = lv !== 'custom';
-  if (isIvl()) {
+  if (isChd()) {
+    $('desc-easy').textContent = 'Major and minor in C, then more keys and chords as you level up';
+    $('desc-medium').textContent = 'Every triad and its inversions · up to 3 ♯ or ♭';
+    $('desc-hard').textContent = 'Seventh chords and their inversions · all 15 keys';
+  } else if (isIvl()) {
     $('desc-easy').textContent = 'Count the distance: 2nd to octave · keys C, G and F';
     $('desc-medium').textContent = 'Major, minor and perfect · up to 3 ♯ or ♭';
     $('desc-hard').textContent = 'Every quality: augmented, major, minor, perfect, diminished · all 15 keys';
@@ -3266,7 +3453,7 @@ function syncSimple() {
 const DD_DESC = { 'mode-arcade': 'Three lanterns. Every 8 boats home starts a faster level.', 'mode-sprint': '60 seconds. Faster answers score more.', 'mode-practice': 'Calm water. No lanterns to lose, no game over.' };
 // the choices for one dropdown, read from its (hidden) radios; Newbie and Expert are note reading only
 function ddOptions(name) {
-  return [...$('settings').querySelectorAll(`input[name="${name}"]`)].filter(inp => !(isIvl() && inp.classList.contains('notes-only'))).map(inp => {
+  return [...$('settings').querySelectorAll(`input[name="${name}"]`)].filter(inp => !(keyGame() && inp.classList.contains('notes-only'))).map(inp => {
     const lab = $('settings').querySelector(`label[for="${inp.id}"]`), b = lab.querySelector('b'), sp = lab.querySelector('span');
     return { inp, title: (b || lab).textContent.trim(), desc: DD_DESC[inp.id] || (sp ? sp.textContent.trim() : '') };
   });
@@ -3295,7 +3482,7 @@ function syncQuick() {
   // the summary on the sea: difficulty · game · mode, plus anything changed in More options
   const bits = [GAME_TITLE[settings.game], MODE_TITLE2[settings.mode]];
   if (settings.clef !== 'treble') bits.push(CLEF_SHORT[settings.clef] + (settings.clef === 'grand' ? '' : ' clef'));
-  if (!isIvl() && settings.answer !== 'names') bits.push(ANSWER_TITLE[settings.answer]);
+  if (!keyGame() && settings.answer !== 'names') bits.push(ANSWER_TITLE[settings.answer]);
   if (settings.names === 'solfege') bits.push('Do Re Mi');
   $('play-sum').innerHTML = `<b>${esc(DIFF_TITLE[lv])}</b> · ${bits.map(esc).join(' · ')}`;
 }
@@ -3338,7 +3525,8 @@ function buildQuick() {
 const touchy = () => matchMedia('(pointer: coarse)').matches;
 function showHowTo(then) {
   const tap = touchy() ? 'Tap' : 'Click';
-  const how = isIvl() ? `Name the distance between its two notes: ${tap.toLowerCase()} the pad${touchy() ? '' : ', or press <b style="white-space:nowrap">2–8</b>'}.`
+  const how = isChd() ? `Name each chord: ${tap.toLowerCase()} ${settings.chAns === 'rq' ? 'its root, then its quality' : 'its quality'}${chdAsksInv() ? ' and inversion' : ''}. The key signature counts.`
+    : isIvl() ? `Name the distance between its two notes: ${tap.toLowerCase()} the pad${touchy() ? '' : ', or press <b style="white-space:nowrap">2–8</b>'}.`
     : settings.answer !== 'names' ? `Name its note: ${tap.toLowerCase()} the matching key on the <b>piano</b>.`
     : `Name its note: ${tap.toLowerCase()} the letter on the pad${touchy() ? '' : ', or type it (<b style="white-space:nowrap">A–G</b>)'}.`;
   const last = settings.mode === 'sprint' ? 'You have <b>60 seconds</b>. Faster answers score more.'
@@ -3365,7 +3553,7 @@ function playPressed() {
 }
 
 /* ---------- settings ---------- */
-const KEYS = ['clef', 'answer', 'labels', 'filter', 'acc', 'mode', 'names', 'ivl'];
+const KEYS = ['clef', 'answer', 'labels', 'filter', 'acc', 'mode', 'names', 'ivl', 'chAns', 'chInv'];
 function applySettings() {
   const f = $('settings');
   for (const k of KEYS) { const el = f.querySelector(`input[name="${k}"]:checked`); if (el) settings[k] = el.value; }
@@ -3383,7 +3571,8 @@ function loadSettings(saved) {
   if (!Array.isArray(settings.keys) || !settings.keys.filter(id => KEY_BY_ID[id]).length) settings.keys = KEY_PRESET.easy.slice();
   settings.keys = settings.keys.filter(id => KEY_BY_ID[id]);
   if (!['easy', 'medium', 'hard'].includes(settings.ivl)) settings.ivl = 'easy';
-  if (settings.game !== 'intervals') settings.game = 'notes';
+  if (!['intervals', 'chords'].includes(settings.game)) settings.game = 'notes';
+  if (!['easy', 'medium', 'hard'].includes(settings.chd)) settings.chd = 'medium';
   for (const k of KEYS) { const el = document.getElementById(`${k}-${settings[k]}`); if (el) el.checked = true; }
   syncSound();
 }
@@ -3848,8 +4037,8 @@ addEventListener('keydown', e => {
     answerIvl(id, $('keys').querySelector(`[data-ivl="${id}"]`));
     return;
   }
-  const canType = !isIvl() && game.running && !game.paused && !e.metaKey && !e.ctrlKey && settings.answer !== 'exact';
-  const m = isIvl() ? null : e.code.match(/^Key([A-G])$/);
+  const canType = !keyGame() && game.running && !game.paused && !e.metaKey && !e.ctrlKey && settings.answer !== 'exact';
+  const m = keyGame() ? null : e.code.match(/^Key([A-G])$/);
   if (m && canType) {
     e.preventDefault();
     answer(LETTERS.indexOf(m[1]), e.shiftKey ? 1 : e.altKey ? -1 : 0);
