@@ -432,6 +432,9 @@ html[data-skin="day"] .pause-btn { box-shadow: 0 4px 12px -6px var(--shadow); }
 .keys.chd button.hint { --glow: 0; flex: 0 0 auto; padding: 0 12px; font-size: 15px; white-space: nowrap;
   border-color: color-mix(in srgb, var(--lamp) calc(var(--glow) * 100%), var(--rope)); color: color-mix(in srgb, var(--lamp) calc(35% + var(--glow) * 65%), var(--mist));
   box-shadow: 0 0 calc(var(--glow) * 22px) calc(var(--glow) * 3px) color-mix(in srgb, var(--lamp) calc(var(--glow) * 70%), transparent); }
+.keys.chd button.hear { flex: 0 0 44px; font: 18px/1 system-ui, sans-serif; }
+.keys.chd button.reveal { border-color: var(--safe); color: var(--safe); box-shadow: 0 0 14px color-mix(in srgb, var(--safe) 55%, transparent); }
+.keys.chd button.reveal:disabled { opacity: .8; }
 .keys.chd .fig { display: inline-flex; flex-direction: column; font: 700 15px/1.02 var(--f-ui); }
 @media (max-width: 600px) { .keys.chd { gap: 5px; } .keys.chd .row { grid-template-columns: 1fr; } .keys.chd .row > b { display: none; }
   .keys.chd .cells, .keys.chd .grp { gap: 3px; } .keys.chd .grp + .grp { margin-left: 4px; padding-left: 5px; }
@@ -1729,8 +1732,8 @@ const CHD_STAGES = {
   2: { keys: k => Math.abs(k.sig) <= 1, q: CHD_TRI, sev: 0, inv: false, sub: 'Adds diminished and augmented' },
   3: { keys: k => Math.abs(k.sig) <= 3, q: CHD_TRI, sev: 0, inv: true, sub: 'Inversions: 6 and 6/4' },
   4: { keys: k => Math.abs(k.sig) <= 3, q: [...CHD_TRI, ...CHD_SEV], sev: .6, inv: 'tri', sub: 'Seventh chords' },
-  5: { keys: () => true, q: [...CHD_TRI, ...CHD_SEV], sev: .6, inv: true, sub: 'Seventh inversions, every key' },
-  6: { keys: () => true, q: [...CHD_TRI, ...CHD_SEV], sev: .5, inv: true, chroma: true, sub: 'Accidentals against the key' }
+  5: { keys: k => Math.abs(k.sig) <= 5, q: [...CHD_TRI, ...CHD_SEV], sev: .6, inv: true, sub: 'Seventh inversions, up to 5 sharps or flats' },
+  6: { keys: k => Math.abs(k.sig) <= 5, q: [...CHD_TRI, ...CHD_SEV], sev: .5, inv: true, chroma: true, sub: 'Accidentals against the key' }
 };
 const CHD_BASE = { easy: 1, medium: 3, hard: 5 };
 const CHD_EASE = { easy: 2.4, medium: 2.8, hard: 3.2 };
@@ -1880,6 +1883,22 @@ function chdHint(n = notes[0], free = false) {
   buildChdPad();
 }
 const HINT_RED = '#ff4d4d';
+// Hint step 3 (approved 12-15): after the hint, the button offers "Show answer": the answer lights up on the pad; tap it to go on (0 points, counts as missed)
+function chdReveal(n = notes[0]) { if (!n || n.kind !== 'chd' || n.hintAt == null || n.reveal) return; n.reveal = true; n.hinted = true; buildChdPad(); }
+// Stars per level (approved 12-15): ★ moved up (6 of 8 first try), ★★ 7 of 8, ★★★ 7 of 8 and 6 golds. Best kept per difficulty and level in this browser.
+function chdStars() {
+  const st = game.chdFirst >= 7 && game.chdGold >= 6 ? 3 : game.chdFirst >= 7 ? 2 : 1, k = 'tidal_chd_best_v1', key = settings.chd + ':' + game.level;
+  let best = {}; try { best = JSON.parse(localStorage.getItem(k)) || {}; } catch (e) {}
+  const prev = best[key] || 0; if (st > prev) { best[key] = st; try { localStorage.setItem(k, JSON.stringify(best)); } catch (e) {} }
+  floaters.push({ x: W / 2, y: H * .3, text: `Level ${game.level}: ${'★'.repeat(st)}${'☆'.repeat(3 - st)}${st > prev && prev ? ' · new best!' : prev ? ' · best ' + '★'.repeat(prev) : ''}`, color: C.lamp, life: 2.6, max: 2.6 });
+}
+// 🔊 hear it again, and tap a notehead to hear that note: always free (approved 12-15)
+cv.addEventListener('pointerdown', e => {
+  const n = notes[0]; if (!isChd() || !game.running || game.paused || !n || n.kind !== 'chd') return;
+  const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top, x = noteX(n);
+  const t = n.tones.find(t => Math.abs(px - x) < 2.2 * g && Math.abs(py - yOf(t.st, t.p)) < .6 * g);
+  if (t) { ensureAudio(); buoyBell(12 * (octave(t.d) + 1) + SEMI[t.li] + t.a); }
+});
 function drawChdHint(n, x, col) {
   const t = clock - n.hintAt, fade = k => Math.max(0, Math.min(1, (t - k) / .35));
   const fs = Math.max(10, g * .95);
@@ -1945,13 +1964,23 @@ function buildChdPad() {
   const qc = row('q', 'Quality'), tri = S.q.filter(q => CHD_TRI.includes(q)), sev = S.q.filter(q => CHD_SEV.includes(q));
   for (const q of S.q) btn((q === tri[0] || q === sev[0]) ? (qc._g = grp(qc)) : qc._g, CHD_Q[q].n, P.q === q, () => { const c = chdCur(); if (rq && c.root == null) { focusToast('Tap the root first'); return; } c.q = q; c.inv = null; buildChdPad(); chdTry(); }).title = CHD_Q[q].l;
   if (chdHintsOn()) {
-    const hb = btn(grp(qc, 'sg'), '💡 Hint', false, () => chdHint(), 'hint'); hb.id = 'chd-hint';
-    hb.disabled = !P.boat || P.boat.hintAt != null; hb.title = settings.mode === 'practice' ? 'Show a hint' : 'Show a hint (this chord then scores 5)';
+    const nb = P.boat, shown = nb && nb.hintAt != null;
+    const hb = btn(grp(qc, 'sg'), shown ? '💡 Answer' : '💡 Hint', false, () => shown ? chdReveal() : chdHint(), 'hint'); hb.id = 'chd-hint';
+    hb.disabled = !nb || !!nb.reveal; hb.title = shown ? 'Light up the answer (0 points)' : settings.mode === 'practice' ? 'Show a hint' : 'Show a hint (this chord then scores 5)';
   }
+  { const hr = btn(qc.lastChild && qc.lastChild.classList.contains('sg') ? qc.lastChild : grp(qc, 'sg'), '🔊', false, () => { if (notes[0]) chdBells(notes[0]); }, 'hear'); hr.setAttribute('aria-label', 'Hear the chord again'); hr.title = 'Hear it again'; }
+  if (P.boat && P.boat.reveal) {
+    const n = P.boat, size = n.size;
+    k.querySelectorAll('.row.root .grp:first-child button').forEach((b, i) => b.classList.toggle('reveal', i === n.root.li));
+    k.querySelectorAll('.row.root .grp.sg button').forEach(b => b.classList.toggle('reveal', b.getAttribute('aria-label') === (n.root.a < 0 ? 'flat' : n.root.a > 0 ? 'sharp' : '')));
+    k.querySelectorAll('.row.q button:not(.hint):not(.hear)').forEach(b => b.classList.toggle('reveal', b.textContent === CHD_Q[n.q].n));
+    k._reveal = { size, inv: n.inv };
+  } else k._reveal = null;
   if (chdAsksInv()) {
     const size = P.q ? CHD_Q[P.q].s.length + 1 : S.q.some(q => CHD_SEV.includes(q)) ? 4 : 3, r = grp(row('inv', 'Inversion'));
     (settings.chInv === 'figs' ? CHD_INV[size].figs : CHD_INV[size].words).forEach((w, i) => {
       const b = btn(r, settings.chInv === 'figs' ? `<span class="fig">${w.split('/').map(x => `<span>${x}</span>`).join('')}</span>` : w, P.inv === i, () => { const c = chdCur(); if (c.q == null) return; c.inv = i; chdTry(); });
+      if (k._reveal && k._reveal.inv === i) b.classList.add('reveal');
       b.disabled = P.q == null; b.setAttribute('aria-label', CHD_INV[size].words[i] === 'Root' ? 'Root position' : CHD_INV[size].words[i] + ' inversion');
     });
   }
@@ -2036,7 +2065,7 @@ function startGame() {
   if (window.MTGTest && !MTGTest.canStart()) return;
   nbStreak = {}; nbFlash = {};
   ensureAudio(); preloadSound();
-  Object.assign(game, { running: true, paused: false, over: false, score: 0, level: 1, hits: 0, wrong: 0, lost: 0, streak: 0, bestStreak: 0, lamps: 6, pace: 1, recent: [], time: 60, elapsed: 0, lock: 0, stats: {} });
+  Object.assign(game, { chdN: 0, chdFirst: 0, chdGold: 0, running: true, paused: false, over: false, score: 0, level: 1, hits: 0, wrong: 0, lost: 0, streak: 0, bestStreak: 0, lamps: 6, pace: 1, recent: [], time: 60, elapsed: 0, lock: 0, stats: {} });
   notes = []; homeward = []; floaters = []; particles = []; rightMarks = []; spawnT = .5; lastPick = null; drillHist = [];
   $('overlay').hidden = true; $('results').hidden = true;
   syncPad(); hud();
@@ -2787,7 +2816,7 @@ function boatDone() {
   }
   if (!keyGame()) return;
   game.sinceKey = (game.sinceKey || 0) + 1;
-  if (settings.mode !== 'arcade' && game.sinceKey >= 6 && keyList().length > 1) game.keyPending = true;
+  if (isChd() ? game.sinceKey >= 4 : settings.mode !== 'arcade' && game.sinceKey >= 6) { if (keyList().length > 1) game.keyPending = true; }   // Chords: a new key every 4 chords (approved 12-15)
 }
 const keySub = () => isChd() ? CHD_STAGES[chdStage()].sub + (keyList().length > 1 ? ' · new key' : '') : settings.ivl === 'easy' ? keyName(game.key) + ' major' : 'New key signature';
 function applyPendingKey() {
@@ -2952,18 +2981,19 @@ function settle(n, ok, guessText) {
     } else pts = 10 * (settings.mode === 'arcade' ? game.level : 1) * mult;
     if (n.kind === 'chd' && settings.mode === 'arcade') {
       const tier = CHD_TIER[chdTier(n)], m = game.streak >= 15 ? 4 : game.streak >= 10 ? 3 : game.streak >= 5 ? 2 : 1;
-      pts = helped ? 5 : (10 + tier.bonus) * m;
-      floaters.push({ x: noteX(n), y: chdTop(n) - 3.4 * g, text: helped ? '+5' : `${tier.name} +${pts}${m > 1 ? ' (×' + m + ')' : ''}`, color: helped ? C.mist : tier.col, life: 1.3, max: 1.3 });
+      pts = n.reveal ? 0 : helped ? 5 : (10 + tier.bonus) * m;
+      floaters.push({ x: noteX(n), y: chdTop(n) - 3.4 * g, text: n.reveal ? 'Answer shown · 0' : helped ? '+5' : `${tier.name} +${pts}${m > 1 ? ' (×' + m + ')' : ''}`, color: helped ? C.mist : tier.col, life: 1.3, max: 1.3 });
       if (!helped && tier === CHD_TIER.gold) { tone(1568, .12, 'sine', .06); beam.glow = 1; }
-      game.chdN = (game.chdN || 0) + 1; if (!helped) game.chdFirst = (game.chdFirst || 0) + 1;
+      game.chdN++; if (!helped) { game.chdFirst++; if (tier === CHD_TIER.gold) game.chdGold++; }
     }
     game.score += pts;
-    record(n, true); adaptPace(true);
+    if (!(n.reveal && n.missed)) record(n, !n.reveal); adaptPace(!n.reveal);
     if (isChd() && settings.mode === 'arcade' && game.chdN >= 8 && (game.chdFirst || 0) < 6) {
-      banner = { text: 'AGAIN', sub: `${game.chdFirst || 0} of 8 on the first try · 6 moves you up · you're close`, life: SPLASH };
-      game.chdN = 0; game.chdFirst = 0;
+      banner = { text: 'AGAIN', sub: `${game.chdFirst} of 8 on the first try · 6 moves you up · you're close`, life: SPLASH };
+      game.chdN = 0; game.chdFirst = 0; game.chdGold = 0;
     } else if (isChd() ? settings.mode === 'arcade' && game.chdN >= 8 : settings.mode === 'arcade' && game.hits % 8 === 0) {
-      game.chdN = 0; game.chdFirst = 0;
+      if (isChd()) chdStars();
+      game.chdN = 0; game.chdFirst = 0; game.chdGold = 0;
       game.level++; tideUp(); game.pace = 1 + (game.pace - 1) / 2;
       if (expertOn() && game.level >= EXPERT_FROM) { game.keyPending = true; game.pendingSplash = game.level; }
       else if (isChd() || (isIvl() && settings.keys.length > 1)) { game.keyPending = true; game.pendingSplash = game.level; }
@@ -3604,7 +3634,7 @@ function syncSimple() {
   if (isChd()) {
     $('desc-easy').textContent = 'Major and minor in C, then more keys and chords as you level up';
     $('desc-medium').textContent = 'Every triad and its inversions · up to 3 ♯ or ♭';
-    $('desc-hard').textContent = 'Seventh chords and their inversions · all 15 keys';
+    $('desc-hard').textContent = 'Seventh chords and their inversions · up to 5 ♯ or ♭';
   } else if (isIvl()) {
     $('desc-easy').textContent = 'Count the distance: 2nd to octave · keys C, G and F';
     $('desc-medium').textContent = 'Major, minor and perfect · up to 3 ♯ or ♭';
@@ -3707,7 +3737,7 @@ function showHowTo(then) {
     : 'Every <b>8 boats</b> home starts a faster level. A boat on the rocks puts out a lantern.';
   const box = document.createElement('div'); box.className = 'howto-pop'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'howto-title');
   box.innerHTML = `<div class="card"><h2 id="howto-title">How to play</h2><ol>
-    <li><i>1</i><span>${isChd() ? 'A chord boat drops anchor in the <b>beam</b>.' + (settings.mode === 'arcade' ? ' It waits for you. The lamp dims from <b>gold</b> to <b>silver</b> to <b>bronze</b>: answer while it glows gold for the biggest bonus. The 💡 Hint lights up when you need help.' : '') : 'Boats are sailing for the rocks. The lighthouse <b>beam</b> finds the next one.'}</span></li>
+    <li><i>1</i><span>${isChd() ? 'A chord boat drops anchor in the <b>beam</b>.' + (settings.mode === 'arcade' ? ' It waits for you. The lamp dims from <b>gold</b> to <b>silver</b> to <b>bronze</b>: answer while it glows gold for the biggest bonus. 🔊 or tap a note to hear it; the 💡 Hint lights up when you need help.' : '') : 'Boats are sailing for the rocks. The lighthouse <b>beam</b> finds the next one.'}</span></li>
     <li><i>2</i><span>${how}</span></li>
     <li><i>3</i><span>${last}</span></li></ol>
     <button class="btn big" type="button">${then ? 'Got it · light the lamp' : 'Got it'}</button></div>`;
