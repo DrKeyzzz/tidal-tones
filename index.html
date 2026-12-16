@@ -429,6 +429,9 @@ html[data-skin="day"] .pause-btn { box-shadow: 0 4px 12px -6px var(--shadow); }
 .keys.chd button.on { border-color: var(--lamp); color: var(--lamp); background: color-mix(in srgb, var(--lamp) 14%, var(--tide)); }
 .keys.chd button:disabled { opacity: .45; border-style: dashed; cursor: default; }
 .keys.chd button:disabled:hover { background: var(--tide); }
+.keys.chd button.hint { --glow: 0; flex: 0 0 auto; padding: 0 12px; font-size: 15px; white-space: nowrap;
+  border-color: color-mix(in srgb, var(--lamp) calc(var(--glow) * 100%), var(--rope)); color: color-mix(in srgb, var(--lamp) calc(35% + var(--glow) * 65%), var(--mist));
+  box-shadow: 0 0 calc(var(--glow) * 22px) calc(var(--glow) * 3px) color-mix(in srgb, var(--lamp) calc(var(--glow) * 70%), transparent); }
 .keys.chd .fig { display: inline-flex; flex-direction: column; font: 700 15px/1.02 var(--f-ui); }
 @media (max-width: 600px) { .keys.chd { gap: 5px; } .keys.chd .row { grid-template-columns: 1fr; } .keys.chd .row > b { display: none; }
   .keys.chd .cells, .keys.chd .grp { gap: 3px; } .keys.chd .grp + .grp { margin-left: 4px; padding-left: 5px; }
@@ -937,6 +940,13 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
             <input type="radio" name="chInv" id="chInv-words" value="words" checked><label for="chInv-words">Root, 1st, 2nd</label>
             <input type="radio" name="chInv" id="chInv-figs" value="figs"><label for="chInv-figs">Figured bass</label>
             <input type="radio" name="chInv" id="chInv-off" value="off"><label for="chInv-off">Don't ask</label>
+          </div>
+        </fieldset>
+        <fieldset class="chd-only">
+          <legend>Hints</legend>
+          <div class="seg">
+            <input type="radio" name="chHint" id="chHint-on" value="on" checked><label for="chHint-on">On</label>
+            <input type="radio" name="chHint" id="chHint-off" value="off"><label for="chHint-off">Off</label>
           </div>
         </fieldset>
         <fieldset class="notes-only">
@@ -1472,7 +1482,7 @@ function initSkinMenu() {
 }
 
 const DEFAULT_RANGE = () => ({ treble: [0, 8], bass: [0, 8], alto: [0, 8] });
-const settings = { chd: 'medium', chAns: 'q', chInv: 'words', newbie: false, clef: 'treble', range: DEFAULT_RANGE(), answer: 'names', labels: 'c', game: 'notes', ivl: 'easy', keys: ['C', 'G', 'F'], expert: false, filter: 'all', acc: 'off', mode: 'arcade', names: 'letters', sound: true };
+const settings = { chd: 'medium', chAns: 'q', chInv: 'words', chHint: 'on', newbie: false, clef: 'treble', range: DEFAULT_RANGE(), answer: 'names', labels: 'c', game: 'notes', ivl: 'easy', keys: ['C', 'G', 'F'], expert: false, filter: 'all', acc: 'off', mode: 'arcade', names: 'letters', sound: true };
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
@@ -1844,6 +1854,66 @@ function drawChordBoat(n, x, col, home) {
     ctx.fillStyle = col; ctx.font = `${4 * g * k}px ${F.music}`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
     ctx.fillText(ANY_ACC[t.show], x - (1.75 + (colN++ % 2) * .95) * g, yOf(t.st, t.p) + ACC_DROP[t.show] * g * k);
   }
+  if (n.hintAt != null && !home) drawChdHint(n, x, col);
+  ctx.restore();
+}
+/* ---------- Chord hint (David 2026-12-16) ----------
+   💡 Hint: 1) each note's name appears beside it, 2) the chord is restacked in root position beside it (root in red,
+   thirds labelled M3 / m3), 3) the bass gets a tag naming which chord member it is. The button glows brighter as the
+   lighthouse dims, so students see help is there. Costs: a hinted chord scores half and doesn't grow the streak (free in
+   Practice). Shown free after a miss and on the first 3 Easy chords. Off in tests and when the teacher turns hints off. */
+document.addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && isChd() && game.running && !game.paused && !/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) chdHint(); });
+const chdHintsOn = () => settings.chHint !== 'off' && !(window.MTGTest && MTGTest.active);
+function chdHint(n = notes[0], free = false) {
+  if (!n || n.kind !== 'chd' || !chdHintsOn() || n.hintAt != null) return;
+  n.hintAt = clock;
+  if (!free && settings.mode !== 'practice') n.hinted = true;
+  buildChdPad();
+}
+const HINT_RED = '#ff4d4d';
+function drawChdHint(n, x, col) {
+  const t = clock - n.hintAt, fade = k => Math.max(0, Math.min(1, (t - k) / .35));
+  const fs = Math.max(10, g * .95);
+  ctx.save(); ctx.textBaseline = 'middle';
+  // 2) the same chord stacked in thirds from its root, root in red
+  const stack = chdSpell(n.root.li, n.root.a, n.q), st = grand() ? 'treble' : settings.clef, key = KEY_BY_ID[n.key];
+  const lo = BOTTOM[st] - 2; let d = lo + ((stack[0].li - lo) % 7 + 7) % 7;
+  const sx = x + 8 * g, pos = stack.map(tn => { while (letterIdx(d) !== tn.li) d++; return d++ - BOTTOM[st]; });
+  ctx.globalAlpha = fade(.6);
+  // a red dashed line from the stacked root to the root in the chord (each copy of it), and a red ring there
+  ctx.strokeStyle = HINT_RED; ctx.lineWidth = Math.max(1.5, g * .12); ctx.setLineDash([g * .4, g * .3]);
+  for (const tn of n.tones.filter(o => o.li === n.root.li)) {
+    const mate = n.satb && n.tones.find(o => o !== tn && o.st === tn.st), cx = x + (mate && tn.d - mate.d === 1 ? 1.2 * g : tn.flip ? 1.4 * g : 0), cy = yOf(tn.st, tn.p), ry = yOf(st, pos[0]);
+    ctx.beginPath(); ctx.moveTo(sx - 1.2 * g, ry); ctx.bezierCurveTo(sx - 3.5 * g, ry, cx + 3.5 * g, cy, cx + 1.1 * g, cy); ctx.stroke();
+    ctx.save(); ctx.setLineDash([]); ctx.beginPath(); ctx.ellipse(cx, cy, g * 1.05, g * .78, 0, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+  ctx.setLineDash([]);
+  ctx.strokeStyle = C.moon; ctx.lineWidth = Math.max(1, g * .08);
+  for (let lp = -2; lp >= Math.min(...pos); lp -= 2) { const ly = yOf(st, lp); ctx.beginPath(); ctx.moveTo(sx - 1.15 * g, ly); ctx.lineTo(sx + 1.15 * g, ly); ctx.stroke(); }
+  for (let lp = 10; lp <= Math.max(...pos); lp += 2) { const ly = yOf(st, lp); ctx.beginPath(); ctx.moveTo(sx - 1.15 * g, ly); ctx.lineTo(sx + 1.15 * g, ly); ctx.stroke(); }
+  stack.forEach((tn, i) => {
+    const y = yOf(st, pos[i]), c = i === 0 ? HINT_RED : col;
+    wholeNote(sx, y, c);
+    if (tn.a !== keyAccFor(key, tn.li)) { const k = tn.a === 0 ? .62 : .7; ctx.fillStyle = c; ctx.font = `${4 * g * k}px ${F.music}`; ctx.textBaseline = 'alphabetic'; ctx.fillText(ANY_ACC[tn.a], sx - 1.75 * g, y + ACC_DROP[tn.a] * g * k); ctx.textBaseline = 'middle'; }
+  });
+  ctx.font = `700 ${fs * .8}px ${F.ui}`; ctx.textAlign = 'left';
+  ctx.fillStyle = HINT_RED; ctx.textAlign = 'center'; ctx.fillText('root', sx, yOf(st, pos[0]) + 1.35 * g); ctx.textAlign = 'left';
+  ctx.fillStyle = C.mist;
+  for (let i = 1; i < stack.length; i++) {
+    const semi = ((SEMI[stack[i].li] + stack[i].a) - (SEMI[stack[i - 1].li] + stack[i - 1].a) + 12) % 12;
+    ctx.fillText(semi === 4 ? 'M3' : semi === 3 ? 'm3' : semi === 2 ? 'd3' : 'A3', sx + 1.3 * g, (yOf(st, pos[i]) + yOf(st, pos[i - 1])) / 2);
+  }
+  // 3) which member is in the bass
+  ctx.globalAlpha = fade(1.2); ctx.textAlign = 'center'; ctx.fillStyle = C.lamp; ctx.font = `700 ${fs * .8}px ${F.ui}`;
+  const b = n.tones[0], by = Math.min(seaY() - 2.6 * g, Math.max(yOf(b.st, -4), yOf(b.st, b.p) + (n.satb ? 4 : 1.7) * g));
+  ctx.fillText('bass = ' + ['root', '3rd', '5th', '7th'][n.inv], x, by);
+  // 1) names beside the noteheads (shown first; drawn last so the red line passes under them), on a dark backing
+  ctx.globalAlpha = fade(0); ctx.font = `700 ${fs}px ${F.ui}`; ctx.textAlign = 'left';
+  for (const tn of n.tones) {
+    const nm = LETTERS[tn.li] + accSign(tn.a), tx = x + (n.satb ? 2.1 : 1.6) * g, ty = yOf(tn.st, tn.p), w = ctx.measureText(nm).width;
+    ctx.fillStyle = C.deep || '#0b1726'; ctx.fillRect(tx - 2, ty - fs * .55, w + 4, fs * 1.1);
+    ctx.fillStyle = tn.li === n.root.li ? HINT_RED : C.lamp; ctx.fillText(nm, tx, ty);
+  }
   ctx.restore();
 }
 // the answer pad: taps build the answer; it is judged when the last asked part is picked
@@ -1865,6 +1935,10 @@ function buildChdPad() {
   }
   const qc = row('q', 'Quality'), tri = S.q.filter(q => CHD_TRI.includes(q)), sev = S.q.filter(q => CHD_SEV.includes(q));
   for (const q of S.q) btn((q === tri[0] || q === sev[0]) ? (qc._g = grp(qc)) : qc._g, CHD_Q[q].n, P.q === q, () => { const c = chdCur(); if (rq && c.root == null) { focusToast('Tap the root first'); return; } c.q = q; c.inv = null; buildChdPad(); chdTry(); }).title = CHD_Q[q].l;
+  if (chdHintsOn()) {
+    const hb = btn(grp(qc, 'sg'), '💡 Hint', false, () => chdHint(), 'hint'); hb.id = 'chd-hint';
+    hb.disabled = !P.boat || P.boat.hintAt != null; hb.title = settings.mode === 'practice' ? 'Show a hint' : 'Show a hint (this chord scores half)';
+  }
   if (chdAsksInv()) {
     const size = P.q ? CHD_Q[P.q].s.length + 1 : S.q.some(q => CHD_SEV.includes(q)) ? 4 : 3, r = grp(row('inv', 'Inversion'));
     (settings.chInv === 'figs' ? CHD_INV[size].figs : CHD_INV[size].words).forEach((w, i) => {
@@ -2004,7 +2078,7 @@ function endGame() {
   $('res-drill').hidden = !trouble.length || isChd();
   $('res-drill').onclick = () => { if (isIvl()) { drillIvls = trouble.map(s => s.ivlKey); drill = null; } else { drill = trouble.map(s => ({ staff: s.staff, p: s.p, acc: s.acc })); drillIvls = null; } $('mode-practice').checked = true; settings.mode = 'practice'; $('mode-desc').textContent = MODE_DESC.practice; startGame(); };
   $('results').hidden = false;
-  showOverlay(wasDrill ? 'Drill complete' : settings.mode === 'sprint' ? 'Time' : 'The lamp goes dark',
+  showOverlay(wasDrill ? 'Drill complete' : settings.mode === 'sprint' ? 'Time' : isChd() ? 'Safe in harbor' : 'The lamp goes dark',
     game.score.toLocaleString() + ' points', `${game.hits} boats brought home at ${acc}% accuracy.`,
     ['Play again', startGame], ['Change settings', toHarbor], 'Space to play again');
   drill = null; drillIvls = null;
@@ -2023,7 +2097,7 @@ function showOverlay(tag, title, text, primary, secondary, keys = '') {
 function pause(on) {
   if (!game.running) return;
   game.paused = on;
-  if (on) showOverlay('Anchored', 'Paused', 'The boats wait until you come back.', ['Resume', () => pause(false)], ['Quit to harbor', quitToHarbor], 'Esc to resume · Q to quit');
+  if (on) showOverlay('Anchored', 'Paused', 'The boats wait until you come back.', ['Resume', () => pause(false)], isChd() && settings.mode === 'arcade' ? ['Finish and save', () => { pause(false); endGame(); }] : ['Quit to harbor', quitToHarbor], 'Esc to resume · Q to quit');
   else { $('overlay').hidden = true; document.activeElement?.blur?.(); }
 }
 
@@ -2137,7 +2211,7 @@ function applySettingsFromUrl() {
       set.add('level'); if (isIvl()) set.add('ivl');
     }
     // the radios in the start screen and More options (applySettings reads them)
-    for (const k of ['clef', 'mode', 'filter', 'acc', 'answer', 'names', 'labels', 'ivl', 'chAns', 'chInv']) {
+    for (const k of ['clef', 'mode', 'filter', 'acc', 'answer', 'names', 'labels', 'ivl', 'chAns', 'chInv', 'chHint']) {
       const v = s[k], inp = typeof v === 'string' && /^[a-z]+$/.test(v) && $('settings').querySelector(`input[name="${k}"][value="${v}"]`);
       if (inp) { inp.checked = true; set.add(k); }
     }
@@ -2853,7 +2927,7 @@ function settle(n, ok, guessText) {
   if (ok) {
     notes.shift();
     guideHome(n, true);
-    game.streak++; game.bestStreak = Math.max(game.bestStreak, game.streak); game.hits++;
+    if (!n.hinted) game.streak++; game.bestStreak = Math.max(game.bestStreak, game.streak); game.hits++;
     const mult = Math.min(4, 1 + Math.floor(game.streak / 10));
     let pts;
     if (settings.mode === 'sprint') {
@@ -2862,6 +2936,8 @@ function settle(n, ok, guessText) {
       pts = (10 + Math.round(10 * Math.max(0, 1 - age / 3))) * mult;
       floaters.push({ x: noteX(n), y: yOf(n.staff, n.p) + 2.2 * g, text: '+' + pts, color: C.safe, life: .9, max: .9 });
     } else pts = 10 * (settings.mode === 'arcade' ? game.level : 1) * mult;
+    if (n.kind === 'chd' && n.t0 && chdDims()) pts = Math.round(pts * (.5 + .5 * Math.max(0, n.tl / n.t0)));   // Chords: a brighter lamp scores more
+    if (n.hinted) pts = Math.round(pts / 2);
     game.score += pts;
     record(n, true); adaptPace(true);
     if (settings.mode === 'arcade' && game.hits % 8 === 0) {
@@ -2874,9 +2950,10 @@ function settle(n, ok, guessText) {
   } else {
     game.wrong++; game.streak = 0; game.lock = .35;
     adaptPace(false);
-    if (settings.mode === 'arcade') { loseLight(1); if (game.lamps <= 0) { record(n, false); hud(); endGame(); return; } }
+    if (settings.mode === 'arcade' && !isChd()) { loseLight(1); if (game.lamps <= 0) { record(n, false); hud(); endGame(); return; } }
     n.flash = .45; n.jit = .3;
     record(n, false);
+    if (n.kind === 'chd') setTimeout(() => chdHint(n, true), 600);
     // corrective feedback: name the right answer, light its line or space, and play it
     const right = n.kind === 'chd' ? chdSay(n) : n.kind === 'ivl' ? ivlSay(ivlKey(n.ivl)) : settings.answer === 'exact' ? nameOf(n) : nameOf(n, false);
     floaters.push({ x: noteX(n), y: (n.kind === 'chd' ? chdTop(n) : yOf(n.staff, n.kind === 'ivl' ? Math.max(n.p, n.p2) : n.p)) - 1.8 * g, text: '✗ Not ' + guessText + ' — it\u2019s ' + right, color: C.flare, life: 1.1, max: 1.1 });
@@ -2900,7 +2977,7 @@ function wreck(n) {
   if (n.kind === 'chd') setTimeout(() => chdBells(n), 150);
   foghorn();
   game.lost++; game.streak = 0; record(n, false); adaptPace(false); boatDone();
-  if (settings.mode === 'arcade') { loseLight(2); if (game.lamps <= 0) { hud(); endGame(); return; } }
+  if (settings.mode === 'arcade' && n.kind !== 'chd') { loseLight(2); if (game.lamps <= 0) { hud(); endGame(); return; } }
   hud();
 }
 
@@ -2929,7 +3006,7 @@ function update(dt) {
   } else if (game.running && game.hold > 0) {
     game.hold -= dt;                                              // the Key of … splash holds the water clear
   } else if (game.running && isChd()) {
-    if (!notes.length && spawnT <= 0) { const n = makeNote(); n.born = game.elapsed; n.t0 = n.tl = chdTime(); notes.push(n); }
+    if (!notes.length && spawnT <= 0) { const n = makeNote(); n.born = game.elapsed; n.t0 = n.tl = chdTime(); notes.push(n); if (settings.chd === 'easy' && game.hits + game.lost + game.wrong < 3) setTimeout(() => chdHint(n, true), 1300); }
     else if (notes.length) spawnT = .5;
   } else if (game.running && settings.mode === 'sprint') {
     // one boat at a time; the next one appears already in view the instant the last is gone
@@ -2940,6 +3017,7 @@ function update(dt) {
       const a = chdAnchorU(n);
       n.u = Math.min(a, n.u + dt / 1.2);                                     // sail in, then ride at anchor
       if (n.u >= a - 1e-3 && chdDims() && n.t0) n.tl -= dt;
+      if (n === notes[0]) { const hb = document.getElementById('chd-hint'); if (hb) hb.style.setProperty('--glow', chdDims() ? (1 - chdLeft()).toFixed(2) : '.3'); }
     } else n.u += dt / T;
     n.flash = Math.max(0, n.flash - dt); n.jit = Math.max(0, n.jit - dt); }
   if (game.running) {
@@ -3218,7 +3296,7 @@ function drawLighthouse() {
   // gallery, lantern room, roof
   ctx.fillStyle = C.iron; ctx.fillRect(L.x - .8 * g, top - .2 * g, 1.6 * g, .25 * g);
   const left = chdLeft(), warn = left < .25 && !reduceMotion ? .75 + .25 * Math.sin(clock * 14) : 1;
-  const lit = (game.running && settings.mode === 'arcade' ? .35 + .65 * game.lamps / 6 : 1) * (.12 + .88 * left) * warn;
+  const lit = (game.running && settings.mode === 'arcade' && !isChd() ? .35 + .65 * game.lamps / 6 : 1) * (.12 + .88 * left) * warn;
   ctx.globalAlpha = lampFlicker > 0 && !reduceMotion ? lit * (.4 + .6 * Math.abs(Math.sin(lampFlicker * 30))) : lit;
   ctx.fillStyle = C.light; ctx.shadowColor = C.light; ctx.shadowBlur = (18 + beam.glow * 20) * lit;
   ctx.fillRect(L.x - .4 * g, L.y - .35 * g, .8 * g, .75 * g); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
@@ -3233,7 +3311,7 @@ function hud() {
   $('hud-streak').textContent = (game.streak || 0) + (mult > 1 ? ' ×' + mult : '');
   if (settings.mode === 'sprint') hudTime();
   else { $('hud-level-k').textContent = 'Level'; $('hud-level').textContent = settings.mode === 'practice' ? '—' : (game.level || 1); }
-  $('hud-lamp-cell').hidden = settings.mode !== 'arcade';
+  $('hud-lamp-cell').hidden = settings.mode !== 'arcade' || isChd();   // no lanterns in Chords (David 2026-12-16)
   const h = game.running || game.over ? game.lamps : 6;
   [...$('hud-lamps').children].forEach((el, i) => { const v = Math.max(0, Math.min(2, h - 2 * i)); el.classList.toggle('off', v === 0); el.classList.toggle('dim', v === 1); });
 }
@@ -3602,11 +3680,11 @@ function showHowTo(then) {
     : `Name its note: ${tap.toLowerCase()} the letter on the pad${touchy() ? '' : ', or type it (<b style="white-space:nowrap">A–G</b>)'}.`;
   const last = settings.mode === 'sprint' ? 'You have <b>60 seconds</b>. Faster answers score more.'
     : settings.mode === 'practice' ? '<b>Practice</b> is calm water: no lanterns to lose.' + (touchy() ? '' : ' Press <b>Esc</b> to stop.')
-    : isChd() ? 'Every <b>8 chords</b> home starts a new level with less time. If the lamp goes dark, a lantern goes out.'
+    : isChd() ? 'No lanterns to lose. Every <b>8 chords</b> starts a new level with less time; answer while the lamp is bright for more points. Pause and <b>Finish</b> to save your score.'
     : 'Every <b>8 boats</b> home starts a faster level. A boat on the rocks puts out a lantern.';
   const box = document.createElement('div'); box.className = 'howto-pop'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'howto-title');
   box.innerHTML = `<div class="card"><h2 id="howto-title">How to play</h2><ol>
-    <li><i>1</i><span>${isChd() ? 'A chord boat drops anchor in the <b>beam</b>.' + (settings.mode === 'arcade' ? ' The lighthouse slowly dims: name the chord before it goes dark.' : '') : 'Boats are sailing for the rocks. The lighthouse <b>beam</b> finds the next one.'}</span></li>
+    <li><i>1</i><span>${isChd() ? 'A chord boat drops anchor in the <b>beam</b>.' + (settings.mode === 'arcade' ? ' The lighthouse slowly dims: name the chord before it goes dark, and the 💡 Hint lights up when you need help.' : '') : 'Boats are sailing for the rocks. The lighthouse <b>beam</b> finds the next one.'}</span></li>
     <li><i>2</i><span>${how}</span></li>
     <li><i>3</i><span>${last}</span></li></ol>
     <button class="btn big" type="button">${then ? 'Got it · light the lamp' : 'Got it'}</button></div>`;
@@ -3625,7 +3703,7 @@ function playPressed() {
 }
 
 /* ---------- settings ---------- */
-const KEYS = ['clef', 'answer', 'labels', 'filter', 'acc', 'mode', 'names', 'ivl', 'chAns', 'chInv'];
+const KEYS = ['clef', 'answer', 'labels', 'filter', 'acc', 'mode', 'names', 'ivl', 'chAns', 'chInv', 'chHint'];
 function applySettings() {
   const f = $('settings');
   for (const k of KEYS) { const el = f.querySelector(`input[name="${k}"]:checked`); if (el) settings[k] = el.value; }
