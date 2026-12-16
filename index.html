@@ -416,17 +416,23 @@ html[data-skin="day"] .pause-btn { box-shadow: 0 4px 12px -6px var(--shadow); }
 .keys .col .gap { height: 28px; }
 .keys.ivl .col .gap { height: 38px; }
 /* Chords pad (2026-12-16): up to three rows: root (letter + sign), quality, inversion */
-.keys.chd { display: flex; flex-direction: column; gap: 6px; }
-.keys.chd .row { display: flex; gap: 5px; align-items: stretch; }
-.keys.chd .row > b { flex: none; width: 74px; display: flex; align-items: center; font: 600 11px var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--mist); }
+.keys.chd { display: flex; flex-direction: column; gap: 6px; width: 100%; max-width: 800px; margin: 0 auto; }
+.keys.chd .row { display: grid; grid-template-columns: 78px 1fr; align-items: center; }
+.keys.chd .row > b { font: 600 11px var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--mist); }
 .keys.chd .row.now > b { color: var(--lamp); }
-.keys.chd button { flex: 1 1 0; min-width: 0; height: 46px; font-size: 18px; padding: 0 2px; }
-.keys.chd button.sgn { flex: 0 0 46px; font: 26px/1 var(--f-music); }
-.keys.chd button.on { border-color: var(--lamp); color: var(--lamp); background: color-mix(in srgb, var(--lamp) 12%, var(--tide)); }
-.keys.chd button:disabled { opacity: .35; cursor: default; }
-.keys.chd .fig { display: inline-flex; flex-direction: column; font: 700 15px/1.05 var(--f-ui); }
-@media (max-width: 600px) { .keys.chd .row { gap: 3px; } .keys.chd .row > b { display: none; } .keys.chd button { height: 40px; font-size: 15px; } .keys.chd button.sgn { flex-basis: 34px; font-size: 22px; }
-  .keys.chd .row.q { display: grid; grid-template-columns: repeat(5, 1fr); } }
+.keys.chd .cells { display: flex; gap: 5px; min-width: 0; }
+.keys.chd .grp { display: flex; gap: 5px; flex: 1 1 0; min-width: 0; }
+.keys.chd .grp + .grp { margin-left: 8px; padding-left: 13px; border-left: 1px solid var(--rope); }
+.keys.chd .grp.sg { flex: 0 0 auto; }
+.keys.chd button { flex: 1 1 0; min-width: 0; height: 44px; font-size: 18px; padding: 0 2px; }
+.keys.chd button.sgn { flex: 0 0 44px; font: 24px/1 var(--f-music); }
+.keys.chd button.on { border-color: var(--lamp); color: var(--lamp); background: color-mix(in srgb, var(--lamp) 14%, var(--tide)); }
+.keys.chd button:disabled { opacity: .45; border-style: dashed; cursor: default; }
+.keys.chd button:disabled:hover { background: var(--tide); }
+.keys.chd .fig { display: inline-flex; flex-direction: column; font: 700 15px/1.02 var(--f-ui); }
+@media (max-width: 600px) { .keys.chd { gap: 5px; } .keys.chd .row { grid-template-columns: 1fr; } .keys.chd .row > b { display: none; }
+  .keys.chd .cells, .keys.chd .grp { gap: 3px; } .keys.chd .grp + .grp { margin-left: 4px; padding-left: 5px; }
+  .keys.chd button { height: 40px; font-size: 14px; } .keys.chd button.sgn { flex-basis: 32px; font-size: 20px; } }
 .keys.ivl button.acc { height: 38px; font-size: 16px; color: var(--moon); }
 .keys .col .lab { height: 64px; display: flex; align-items: center; justify-content: center; font: 700 22px var(--f-ui); color: var(--mist); border: 1px dashed var(--rope); border-radius: 10px; }
 .keychips { display: flex; flex-direction: column; gap: 6px; }
@@ -1777,7 +1783,7 @@ const chdSay = n => chdRootName(n.root) + ' ' + CHD_Q[n.q].l + (chdAsksInv() ? '
    Time: 12 s + 2 s for each part asked (root, quality, inversion), 8% less each level, never under 6 s. Practice and Sprint: no dimming. */
 const chdDims = () => game.running && settings.mode === 'arcade';
 const chdTime = () => Math.max(6, (12 + 2 * ((settings.chAns === 'rq' ? 1 : 0) + 1 + (chdAsksInv() ? 1 : 0))) * Math.pow(.92, game.level - 1) / Math.max(1, game.pace || 1));
-const chdAnchorU = n => Math.max(0, Math.min(.98, (spawnX() - Math.max(endX(n) + 3 * g, W * .56)) / (spawnX() - endX(n))));
+const chdAnchorU = n => Math.max(0, Math.min(.98, (spawnX() - Math.max(endX(n) + 3 * g, W * .46)) / (spawnX() - endX(n))));
 const chdLeft = () => { const n = notes[0]; return isChd() && chdDims() && n && n.kind === 'chd' && n.t0 ? Math.max(0, n.tl / n.t0) : 1; };
 function chdBells(n) { n.tones.forEach((t, i) => setTimeout(() => buoyBell(12 * (octave(t.d) + 1) + SEMI[t.li] + t.a), i * 90)); }
 function drawChordBoat(n, x, col, home) {
@@ -1809,18 +1815,20 @@ function buildChdPad() {
   const k = $('keys'), P = chdCur(), S = CHD_STAGES[chdStage()], rq = settings.chAns === 'rq';
   k.innerHTML = ''; k.classList.remove('ivl'); k.classList.add('chd');
   const now = rq && P.root == null ? 'root' : P.q == null ? 'q' : 'inv';
-  const row = (cls, label) => { const r = document.createElement('div'); r.className = 'row ' + cls + (now === cls ? ' now' : ''); r.innerHTML = `<b>${label}</b>`; k.appendChild(r); return r; };
+  const row = (cls, label) => { const r = document.createElement('div'); r.className = 'row ' + cls + (now === cls ? ' now' : ''); r.innerHTML = `<b>${label}</b><div class="cells"></div>`; k.appendChild(r); return r.lastChild; };
+  const grp = (cells, cls = '') => { const d = document.createElement('div'); d.className = 'grp ' + cls; cells.appendChild(d); return d; };
   const btn = (r, html, on, fn, extra = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = (on ? 'on ' : '') + extra; b.innerHTML = html;
     b.addEventListener('pointerdown', e => { e.preventDefault(); ensureAudio(); fn(b); }); r.appendChild(b); return b; };
   if (rq) {
-    const r = row('root', 'Root');
-    for (let li = 0; li < 7; li++) btn(r, LETTERS[li], P.root === li, () => { chdCur().root = li; buildChdPad(); });
-    [-1, 0, 1].forEach(a => btn(r, ANY_ACC[a], P.acc === a, () => { chdCur().acc = a; buildChdPad(); }, 'sgn').setAttribute('aria-label', ['flat', 'natural', 'sharp'][a + 1]));
+    const cells = row('root', 'Root'), L = grp(cells), A = grp(cells, 'sg');
+    for (let li = 0; li < 7; li++) btn(L, LETTERS[li], P.root === li, () => { chdCur().root = li; buildChdPad(); });
+    // ♭ / ♯ are toggles: tap again for a natural root
+    [-1, 1].forEach(a => btn(A, ANY_ACC[a], P.acc === a, () => { const c = chdCur(); c.acc = c.acc === a ? 0 : a; buildChdPad(); }, 'sgn').setAttribute('aria-label', a < 0 ? 'flat' : 'sharp'));
   }
-  const rq2 = row('q', 'Quality');
-  for (const q of S.q) btn(rq2, CHD_Q[q].n, P.q === q, () => { const c = chdCur(); if (rq && c.root == null) { focusToast('Tap the root first'); return; } c.q = q; c.inv = null; buildChdPad(); chdTry(); }).title = CHD_Q[q].l;
+  const qc = row('q', 'Quality'), tri = S.q.filter(q => CHD_TRI.includes(q)), sev = S.q.filter(q => CHD_SEV.includes(q));
+  for (const q of S.q) btn((q === tri[0] || q === sev[0]) ? (qc._g = grp(qc)) : qc._g, CHD_Q[q].n, P.q === q, () => { const c = chdCur(); if (rq && c.root == null) { focusToast('Tap the root first'); return; } c.q = q; c.inv = null; buildChdPad(); chdTry(); }).title = CHD_Q[q].l;
   if (chdAsksInv()) {
-    const size = P.q ? CHD_Q[P.q].s.length + 1 : S.q.some(q => CHD_SEV.includes(q)) ? 4 : 3, r = row('inv', 'Inversion');
+    const size = P.q ? CHD_Q[P.q].s.length + 1 : S.q.some(q => CHD_SEV.includes(q)) ? 4 : 3, r = grp(row('inv', 'Inversion'));
     (settings.chInv === 'figs' ? CHD_INV[size].figs : CHD_INV[size].words).forEach((w, i) => {
       const b = btn(r, settings.chInv === 'figs' ? `<span class="fig">${w.split('/').map(x => `<span>${x}</span>`).join('')}</span>` : w, P.inv === i, () => { const c = chdCur(); if (c.q == null) return; c.inv = i; chdTry(); });
       b.disabled = P.q == null; b.setAttribute('aria-label', CHD_INV[size].words[i] === 'Root' ? 'Root position' : CHD_INV[size].words[i] + ' inversion');
@@ -2908,7 +2916,7 @@ function update(dt) {
   // the beam rests on the lead boat during play, and sweeps the sea otherwise
   const lead = notes[0];
   let tx, ty;
-  if (lead && game.running) { tx = noteX(lead); ty = yOf(lead.staff, lead.p); }
+  if (lead && game.running) { tx = noteX(lead); ty = lead.kind === 'chd' ? (chdTop(lead) + yOf(lead.staff, lead.p)) / 2 : yOf(lead.staff, lead.p); }
   else { tx = W * .55 + Math.sin(clock * .45) * W * .35; ty = H * .45 + Math.cos(clock * .3) * H * .15; }
   const k = Math.min(1, dt * (beam.glow > .5 ? 2 : 7));
   beam.x += (tx - beam.x) * k; beam.y += (ty - beam.y) * k;
