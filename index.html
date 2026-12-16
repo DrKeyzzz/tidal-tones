@@ -435,10 +435,11 @@ html[data-skin="day"] .pause-btn { box-shadow: 0 4px 12px -6px var(--shadow); }
 .keys.chd button.hear { flex: 0 0 44px; font: 18px/1 system-ui, sans-serif; }
 .keys.chd button.reveal { border-color: var(--safe); color: var(--safe); box-shadow: 0 0 14px color-mix(in srgb, var(--safe) 55%, transparent); }
 .keys.chd button.reveal:disabled { opacity: .8; }
+.keys.chd .inv-wait { flex: 1 1 0; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--rope); border-radius: 10px; color: var(--mist); opacity: .7; font: 600 14px var(--f-ui); }
 .keys.chd .fig { display: inline-flex; flex-direction: column; font: 700 15px/1.02 var(--f-ui); }
 @media (max-width: 600px) { .keys.chd { gap: 5px; } .keys.chd .row { grid-template-columns: 1fr; } .keys.chd .row > b { display: none; }
   .keys.chd .cells, .keys.chd .grp { gap: 3px; } .keys.chd .grp + .grp { margin-left: 4px; padding-left: 5px; }
-  .keys.chd button { height: 40px; font-size: 14px; } .keys.chd button.sgn { flex-basis: 32px; font-size: 20px; } }
+  .keys.chd button, .keys.chd .inv-wait { height: 40px; font-size: 14px; } .keys.chd button.sgn { flex-basis: 32px; font-size: 20px; } }
 .keys.ivl button.acc { height: 38px; font-size: 16px; color: var(--moon); }
 .keys .col .lab { height: 64px; display: flex; align-items: center; justify-content: center; font: 700 22px var(--f-ui); color: var(--mist); border: 1px dashed var(--rope); border-radius: 10px; }
 .keychips { display: flex; flex-direction: column; gap: 6px; }
@@ -908,6 +909,13 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
             <input type="radio" name="clef" id="clef-bass" value="bass"><label for="clef-bass">Bass</label>
             <input type="radio" name="clef" id="clef-alto" value="alto"><label for="clef-alto">Alto</label>
             <input type="radio" name="clef" id="clef-grand" value="grand"><label for="clef-grand">Grand</label>
+          </div>
+        </fieldset>
+        <fieldset class="chd-only" id="voice-field" hidden>
+          <legend>Grand staff voicing</legend>
+          <div class="seg">
+            <input type="radio" name="chVoice" id="chVoice-satb" value="satb" checked><label for="chVoice-satb">SATB (chorale)</label>
+            <input type="radio" name="chVoice" id="chVoice-kbd" value="kbd"><label for="chVoice-kbd">Keyboard style</label>
           </div>
         </fieldset>
         <fieldset class="notes-only">
@@ -1491,7 +1499,7 @@ function initSkinMenu() {
 }
 
 const DEFAULT_RANGE = () => ({ treble: [0, 8], bass: [0, 8], alto: [0, 8] });
-const settings = { chd: 'medium', chAns: 'q', chInv: 'words', chHint: 'on', newbie: false, clef: 'treble', range: DEFAULT_RANGE(), answer: 'names', labels: 'c', game: 'notes', ivl: 'easy', keys: ['C', 'G', 'F'], expert: false, filter: 'all', acc: 'off', mode: 'arcade', names: 'letters', sound: true };
+const settings = { chd: 'medium', chAns: 'q', chInv: 'words', chHint: 'on', chVoice: 'satb', newbie: false, clef: 'treble', range: DEFAULT_RANGE(), answer: 'names', labels: 'c', game: 'notes', ivl: 'easy', keys: ['C', 'G', 'F'], expert: false, filter: 'all', acc: 'off', mode: 'arcade', names: 'letters', sound: true };
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
@@ -1781,6 +1789,7 @@ function makeChord() {
 function chdPlace(tones, q, inv, key) {
   const order = tones.slice(inv).concat(tones.slice(0, inv)), out = [];
   const put = (st, d, t) => out.push({ st, d, p: d - BOTTOM[st], li: t.li, a: t.a, show: t.a !== keyAccFor(key, t.li) ? t.a : null });
+  if (grand() && settings.chVoice === 'kbd') { const v = chdKbd(tones, inv, key); if (v) { v.forEach(([st, d, t]) => put(st, d, t)); out.forEach((n, i) => { const pr = out[i - 1]; n.flip = !!(pr && pr.st === n.st && n.d - pr.d === 1 && !pr.flip); }); return chdFinish(out, tones, q, inv, key, false); } }
   if (grand()) { const v = chdSATB(tones, inv, key); if (v) { v.forEach(([st, d, t, voice]) => { put(st, d, t); out[out.length - 1].voice = voice; }); return chdFinish(out, tones, q, inv, key, true); } }
   if (grand()) {
     put('bass', 19 + ((order[0].li - 19) % 7 + 7) % 7, order[0]);   // A2-G3
@@ -1821,6 +1830,27 @@ function chdSATB(tones, inv, key) {
   if (!ok.length) return null;
   const [B, T, A, S, tT, tA, tS] = ok[Math.floor(Math.random() * ok.length)];
   return [['bass', B, bassT, 'B'], ['bass', T, tT, 'T'], ['treble', A, tA, 'A'], ['treble', S, tS, 'S']];
+}
+/* Keyboard style on the grand staff (approved 2026-12-16): the bass note alone on the bass staff (G2-F3, on the staff),
+   the other three voices in close position (within an octave) on the treble staff. Same notes as SATB:
+   7th chords one note per voice; triads double the root (the 3rd in 1st inversion when the root is the leading tone, the bass in 2nd inversion).
+   The upper stack sits C4-B5 (one ledger line at most). Returns [[staff, d, tone] x4] bass first, or null. */
+function chdKbd(tones, inv, key) {
+  const bassT = tones[inv], others = tones.filter((t, i) => i !== inv);
+  let upper = others;
+  if (tones.length === 3) { const lead = (key.li + 6) % 7; upper = [...others, inv === 2 ? bassT : inv === 1 && tones[0].li === lead ? tones[1] : tones[0]]; }
+  const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(r => [x, ...r]));
+  const ok = [];
+  for (const pm of perms(upper)) for (let lo = 28; lo <= 35; lo++) {
+    if (letterIdx(lo) !== pm[0].li) continue;
+    const ds = [lo]; for (const t of pm.slice(1)) { let d = ds[ds.length - 1] + 1; while (letterIdx(d) !== t.li) d++; ds.push(d); }
+    // close position: each voice the next of its notes above the one below, the three spanning an octave at most
+    if (ds[2] - lo <= 7 && ds[2] <= 41) ok.push([pm, ds]);
+  }
+  if (!ok.length) return null;
+  const [pm, ds] = ok[Math.floor(Math.random() * ok.length)];
+  const B = 18 + ((bassT.li - 18) % 7 + 7) % 7;   // G2-F3, on the staff
+  return [['bass', B, bassT], ...pm.map((t, i) => ['treble', ds[i], t])];
 }
 const chdTop = n => n.tones.reduce((m, t) => Math.min(m, yOf(t.st, t.p)), Infinity) - (n.satb ? 3 * g : 0);
 const chdInvText = (n, inv = n.inv) => settings.chInv === 'figs' ? CHD_INV[n.size].figs[inv] : (inv ? CHD_INV[n.size].words[inv] + ' inv.' : 'root pos.');
@@ -1979,7 +2009,11 @@ function buildChdPad() {
     k._reveal = { size, inv: n.inv };
   } else k._reveal = null;
   if (chdAsksInv()) {
-    const size = P.q ? CHD_Q[P.q].s.length + 1 : S.q.some(q => CHD_SEV.includes(q)) ? 4 : 3, r = grp(row('inv', 'Inversion'));
+    // the row follows the quality tapped (approved 2026-12-16): triads 5/3 6 6/4, sevenths 7 6/5 4/3 4/2. Before a quality is picked it
+    // gives nothing away: dimmed triad buttons when the level has no 7ths, else a dimmed "pick a quality first" (the 💡 Answer shows the answer's set).
+    const rv = P.boat && P.boat.reveal ? P.boat : null, size = P.q ? CHD_Q[P.q].s.length + 1 : rv ? rv.size : 3, r = grp(row('inv', 'Inversion'));
+    if (!P.q && !rv && S.q.some(q => CHD_SEV.includes(q))) { const w = document.createElement('span'); w.className = 'inv-wait'; w.textContent = 'Pick a quality first'; r.appendChild(w); return; }
+    if (k._reveal && k._reveal.size !== size) k._reveal = null;
     (settings.chInv === 'figs' ? CHD_INV[size].figs : CHD_INV[size].words).forEach((w, i) => {
       const b = btn(r, settings.chInv === 'figs' ? `<span class="fig">${w.split('/').map(x => `<span>${x}</span>`).join('')}</span>` : w, P.inv === i, () => { const c = chdCur(); if (c.q == null) return; c.inv = i; chdTry(); });
       if (k._reveal && k._reveal.inv === i) b.classList.add('reveal');
@@ -2251,7 +2285,7 @@ function applySettingsFromUrl() {
       set.add('level'); if (isIvl()) set.add('ivl');
     }
     // the radios in the start screen and More options (applySettings reads them)
-    for (const k of ['clef', 'mode', 'filter', 'acc', 'answer', 'names', 'labels', 'ivl', 'chAns', 'chInv', 'chHint']) {
+    for (const k of ['clef', 'mode', 'filter', 'acc', 'answer', 'names', 'labels', 'ivl', 'chAns', 'chInv', 'chHint', 'chVoice']) {
       const v = s[k], inp = typeof v === 'string' && /^[a-z]+$/.test(v) && $('settings').querySelector(`input[name="${k}"][value="${v}"]`);
       if (inp) { inp.checked = true; set.add(k); }
     }
@@ -3640,7 +3674,7 @@ function syncSimple() {
   $('tab-keys').hidden = !(isIvl() || settings.expert);
   $('desc-expert').textContent = 'Like Hard, then a new key signature every level from level ' + EXPERT_FROM;
   $('custom-note').hidden = lv !== 'custom';
-  { const gl = document.querySelector('label[for="clef-grand"]'); if (gl) gl.textContent = isChd() ? 'Grand · SATB' : 'Grand'; }
+  { const gl = document.querySelector('label[for="clef-grand"]'); if (gl) gl.textContent = isChd() ? (settings.chVoice === 'kbd' ? 'Grand · Keyboard' : 'Grand · SATB') : 'Grand'; }
   if (isChd()) {
     $('desc-easy').textContent = 'Major and minor in C, then more keys and chords as you level up';
     $('desc-medium').textContent = 'Every triad and its inversions · up to 3 ♯ or ♭';
@@ -3694,6 +3728,7 @@ function syncQuick() {
   // the summary on the sea: difficulty · game · mode, plus anything changed in More options
   const bits = [GAME_TITLE[settings.game], MODE_TITLE2[settings.mode]];
   if (settings.clef !== 'treble') bits.push(CLEF_SHORT[settings.clef] + (settings.clef === 'grand' ? '' : ' clef'));
+  if (isChd() && grand() && settings.chVoice === 'kbd') bits.push('Keyboard style');
   if (!keyGame() && settings.answer !== 'names') bits.push(ANSWER_TITLE[settings.answer]);
   if (settings.names === 'solfege') bits.push('Do Re Mi');
   $('play-sum').innerHTML = `<b>${esc(DIFF_TITLE[lv])}</b> · ${bits.map(esc).join(' · ')}`;
@@ -3766,7 +3801,7 @@ function playPressed() {
 }
 
 /* ---------- settings ---------- */
-const KEYS = ['clef', 'answer', 'labels', 'filter', 'acc', 'mode', 'names', 'ivl', 'chAns', 'chInv', 'chHint'];
+const KEYS = ['clef', 'answer', 'labels', 'filter', 'acc', 'mode', 'names', 'ivl', 'chAns', 'chInv', 'chHint', 'chVoice'];
 function applySettings() {
   const f = $('settings');
   for (const k of KEYS) { const el = f.querySelector(`input[name="${k}"]:checked`); if (el) settings[k] = el.value; }
@@ -3774,6 +3809,7 @@ function applySettings() {
   $('mode-desc').textContent = MODE_DESC[settings.mode];
   $('answer-desc').textContent = ANSWER_DESC[settings.answer];
   $('labels-field').hidden = settings.answer === 'names';
+  $('voice-field').hidden = !grand();   // Voicing (SATB / Keyboard style) only matters on the grand staff
   drillIvls = null; attractKey = pickKey();
   renderRanges(); resize(); notes = []; homeward = []; spawnT = .2; lastPick = null;
   buildKeys(); syncPad(); syncSimple(); hud(); showBest();
@@ -3786,6 +3822,7 @@ function loadSettings(saved) {
   if (!['easy', 'medium', 'hard'].includes(settings.ivl)) settings.ivl = 'easy';
   if (!['intervals', 'chords'].includes(settings.game)) settings.game = 'notes';
   if (!['easy', 'medium', 'hard'].includes(settings.chd)) settings.chd = 'medium';
+  if (!['satb', 'kbd'].includes(settings.chVoice)) settings.chVoice = 'satb';
   for (const k of KEYS) { const el = document.getElementById(`${k}-${settings[k]}`); if (el) el.checked = true; }
   syncSound();
 }
