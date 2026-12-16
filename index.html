@@ -1762,6 +1762,7 @@ function makeChord() {
 function chdPlace(tones, q, inv, key) {
   const order = tones.slice(inv).concat(tones.slice(0, inv)), out = [];
   const put = (st, d, t) => out.push({ st, d, p: d - BOTTOM[st], li: t.li, a: t.a, show: t.a !== keyAccFor(key, t.li) ? t.a : null });
+  if (grand()) { const v = chdSATB(tones, inv, key); if (v) { v.forEach(([st, d, t, voice]) => { put(st, d, t); out[out.length - 1].voice = voice; }); return chdFinish(out, tones, q, inv, key, true); } }
   if (grand()) {
     put('bass', 19 + ((order[0].li - 19) % 7 + 7) % 7, order[0]);   // A2-G3
     let u = 30 + ((order[1].li - 30) % 7 + 7) % 7;                    // upper voices from E4
@@ -1772,11 +1773,37 @@ function chdPlace(tones, q, inv, key) {
     for (const t of order) { while (letterIdx(d) !== t.li) d++; put(st, d, t); d++; }
   }
   out.forEach((n, i) => { const pr = out[i - 1]; n.flip = !!(pr && pr.st === n.st && n.d - pr.d === 1 && !pr.flip); });
+  return chdFinish(out, tones, q, inv, key, false);
+}
+function chdFinish(out, tones, q, inv, key, satb) {
   const b = out[0];
-  return { kind: 'chd', staff: b.st, p: b.p, d: b.d, acc: b.a, tones: out, q, inv, size: tones.length, root: tones[0], key: key.id,
+  return { kind: 'chd', staff: b.st, p: b.p, d: b.d, acc: b.a, tones: out, q, inv, size: tones.length, root: tones[0], key: key.id, satb,
     u: 0, flash: 0, jit: 0, bob: Math.random() * 6, sail: Math.random() < .5 };
 }
-const chdTop = n => n.tones.reduce((m, t) => Math.min(m, yOf(t.st, t.p)), Infinity);
+/* SATB on the grand staff (David 2026-12-16, for the AP exam): four voices, AP voice-leading rules.
+   Ranges (a little inside the textbook ones) S E4-G5, A A3-D5, T C3-D4, B E2-A3; S-A and A-T at most an octave apart, no crossing or unisons.
+   Doubling: root position the root; 1st inversion the root (the 3rd when the root is the leading tone); 2nd inversion the bass;
+   7th chords one note per voice. Returns [[staff, d, tone, voice] x4] bass first, or null if nothing fits. */
+function chdSATB(tones, inv, key) {
+  const bassT = tones[inv], others = tones.filter((t, i) => i !== inv);
+  let upper;
+  if (tones.length === 4) upper = others;
+  else {
+    const lead = (key.li + 6) % 7;
+    const dbl = inv === 2 ? bassT : inv === 1 && tones[0].li === lead ? tones[1] : tones[0];
+    upper = [...others, dbl];
+  }
+  const R = { S: [30, 39], A: [26, 36], T: [21, 29], B: [16, 26] };   // kept a little inside the textbook ranges so the voices sit on their staves
+  const at = (t, [lo, hi]) => { const r = []; for (let d = lo; d <= hi; d++) if (letterIdx(d) === t.li) r.push(d); return r; };
+  const perms = a => a.length < 2 ? [a] : a.flatMap((x, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(r => [x, ...r]));
+  const ok = [];
+  for (const B of at(bassT, R.B)) for (const [tT, tA, tS] of perms(upper)) for (const T of at(tT, R.T)) for (const A of at(tA, R.A)) for (const S of at(tS, R.S))
+    if (B < T && T < A && A < S && S - A <= 7 && A - T <= 7 && T - B <= 12) ok.push([B, T, A, S, tT, tA, tS]);
+  if (!ok.length) return null;
+  const [B, T, A, S, tT, tA, tS] = ok[Math.floor(Math.random() * ok.length)];
+  return [['bass', B, bassT, 'B'], ['bass', T, tT, 'T'], ['treble', A, tA, 'A'], ['treble', S, tS, 'S']];
+}
+const chdTop = n => n.tones.reduce((m, t) => Math.min(m, yOf(t.st, t.p)), Infinity) - (n.satb ? 3 * g : 0);
 const chdInvText = (n, inv = n.inv) => settings.chInv === 'figs' ? CHD_INV[n.size].figs[inv] : (inv ? CHD_INV[n.size].words[inv] + ' inv.' : 'root pos.');
 const chdSay = n => chdRootName(n.root) + ' ' + CHD_Q[n.q].l + (chdAsksInv() ? ' · ' + chdInvText(n) : '');
 /* Chords don't sail for the rocks (David 2026-12-16): one boat sails in, drops anchor mid-sea and waits.
@@ -1786,12 +1813,12 @@ const chdDims = () => game.running && settings.mode === 'arcade';
 const chdTime = () => Math.max(6, (12 + 2 * ((settings.chAns === 'rq' ? 1 : 0) + 1 + (chdAsksInv() ? 1 : 0))) * Math.pow(.92, game.level - 1) / Math.max(1, game.pace || 1));
 const chdAnchorU = n => Math.max(0, Math.min(.98, (spawnX() - Math.max(endX(n) + 3 * g, W * .46)) / (spawnX() - endX(n))));
 const chdLeft = () => { const n = notes[0]; return isChd() && chdDims() && n && n.kind === 'chd' && n.t0 ? Math.max(0, n.tl / n.t0) : 1; };
-function chdBells(n) { n.tones.forEach((t, i) => setTimeout(() => buoyBell(12 * (octave(t.d) + 1) + SEMI[t.li] + t.a), i * 90)); }
+function chdBells(n) { n.tones.forEach((t, i) => setTimeout(() => buoyBell(12 * (octave(t.d) + 1) + SEMI[t.li] + t.a), n.satb ? 0 : i * 90)); }   // SATB: one block chord
 function drawChordBoat(n, x, col, home) {
   ctx.save();
   if (home) { ctx.globalAlpha = 1 - home; ctx.translate(-home * home * 2 * g, home * home * 2.5 * g); }
   drawHull(n, x, home);
-  const flip = n.tones.some(t => t.flip), l0 = x - 1.15 * g, l1 = x + (flip ? 2.55 : 1.15) * g;
+  const flip = n.tones.some(t => t.flip) || n.satb, l0 = x - 1.15 * g, l1 = x + (flip ? 2.55 : 1.15) * g;
   ctx.strokeStyle = C.moon; ctx.lineWidth = Math.max(1, g * .08);
   for (const st of new Set(n.tones.map(t => t.st))) {
     const ps = n.tones.filter(t => t.st === st).map(t => t.p), lo = Math.min(...ps), hi = Math.max(...ps);
@@ -1799,8 +1826,18 @@ function drawChordBoat(n, x, col, home) {
     for (let lp = 10; lp <= hi; lp += 2) { const ly = yOf(st, lp); ctx.beginPath(); ctx.moveTo(l0, ly); ctx.lineTo(l1, ly); ctx.stroke(); }
   }
   let colN = 0;
+  if (n.satb) {
+    // stems: soprano and tenor up, alto and bass down; a voice a 2nd above its staff partner moves right of it
+    for (const t of n.tones) {
+      const mate = n.tones.find(o => o !== t && o.st === t.st), shift = mate && t.d - mate.d === 1 ? 1.2 * g : 0, up = t.voice === 'S' || t.voice === 'T';
+      const nx = x + shift, ny = yOf(t.st, t.p);
+      ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(nx, ny, g * .62, g * .43, -.35, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.2, g * .1); ctx.beginPath();
+      if (up) { ctx.moveTo(nx + g * .56, ny - g * .1); ctx.lineTo(nx + g * .56, ny - 3.4 * g); } else { ctx.moveTo(nx - g * .56, ny + g * .1); ctx.lineTo(nx - g * .56, ny + 3.4 * g); }
+      ctx.stroke();
+    }
+  } else for (const t of n.tones) wholeNote(x + (t.flip ? 1.4 * g : 0), yOf(t.st, t.p), col);
   for (const t of n.tones) {
-    wholeNote(x + (t.flip ? 1.4 * g : 0), yOf(t.st, t.p), col);
     if (t.show == null) continue;
     // chord accidentals ~70% of the key signature's size (David 2026-12-16), alternating two columns
     const k = t.show === 0 ? .62 : .7;
@@ -3462,6 +3499,7 @@ function syncSimple() {
   $('tab-keys').hidden = !(isIvl() || settings.expert);
   $('desc-expert').textContent = 'Like Hard, then a new key signature every level from level ' + EXPERT_FROM;
   $('custom-note').hidden = lv !== 'custom';
+  { const gl = document.querySelector('label[for="clef-grand"]'); if (gl) gl.textContent = isChd() ? 'Grand · SATB' : 'Grand'; }
   if (isChd()) {
     $('desc-easy').textContent = 'Major and minor in C, then more keys and chords as you level up';
     $('desc-medium').textContent = 'Every triad and its inversions · up to 3 ♯ or ♭';
