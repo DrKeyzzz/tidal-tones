@@ -1089,6 +1089,7 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
           <input type="radio" name="bgame" id="bgame-any" value="any"><label for="bgame-any">Piano</label>
           <input type="radio" name="bgame" id="bgame-exact" value="exact"><label for="bgame-exact">Piano exact</label>
           <input type="radio" name="bgame" id="bgame-intervals" value="intervals"><label for="bgame-intervals">Intervals</label>
+          <input type="radio" name="bgame" id="bgame-chords" value="chords"><label for="bgame-chords">Chords</label>
         </div>
       </fieldset>
     </form>
@@ -1909,7 +1910,7 @@ function roomToSpawn() {
   return !last || spawnX() - noteX(last) > 4.4 * g;
 }
 
-const bestKey = () => ['harborlights', newbieOn() ? 'newbie' : '', settings.mode, settings.clef, staves().map(s => settings.range[s].join('_')).join('~'), settings.filter, settings.acc, settings.answer].join(':') + (expertOn() ? ':expert:' + expertKeys().slice().sort().join('.') : '') + (isIvl() ? ':ivl:' + settings.ivl + ':' + settings.keys.slice().sort().join('.') : '');
+const bestKey = () => ['harborlights', newbieOn() ? 'newbie' : '', settings.mode, settings.clef, staves().map(s => settings.range[s].join('_')).join('~'), settings.filter, settings.acc, settings.answer].join(':') + (expertOn() ? ':expert:' + expertKeys().slice().sort().join('.') : '') + (isIvl() ? ':ivl:' + settings.ivl + ':' + settings.keys.slice().sort().join('.') : '') + (isChd() ? ':chd:' + settings.chd + ':' + settings.chAns + ':' + settings.chInv : '');
 
 function startGame() {
   if (window.MTGTest && !MTGTest.canStart()) return;
@@ -1935,7 +1936,7 @@ function endGame() {
   const mins = Math.max(game.elapsed, 1) / 60;
   let isBest = false;
   logRun();
-  lastRun = (!drill && !drillIvls && settings.mode !== 'practice' && !newbieOn() && !isChd()) ? { score: game.score, hits: game.hits, acc, level: settings.mode === 'arcade' ? game.level : null, mode: settings.mode, diff: currentLevel(), clef: settings.clef, answer: isIvl() ? 'intervals' : settings.answer, names: settings.names } : null;
+  lastRun = (!drill && !drillIvls && settings.mode !== 'practice' && !newbieOn()) ? { score: game.score, hits: game.hits, acc, level: settings.mode === 'arcade' ? game.level : null, mode: settings.mode, diff: currentLevel(), clef: settings.clef, answer: isChd() ? 'chords' : isIvl() ? 'intervals' : settings.answer, names: settings.names } : null;
   if (lastRun) lastRun.wasGuest = isGuest();
   syncSaveBox(true);
   if (newbieOn() && settings.mode !== 'practice' && !drill) {
@@ -2395,7 +2396,7 @@ function useAssignment(a = classAssign) {
 
 let boardAll = [], boardState = 'loading', boardScope = 'world', boardTok = 0, lastRun = null, savedRunId = null, savedWorldId = null, saving = false;
 const DIFF_TITLE = { newbie: 'Newbie', easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert', custom: 'Custom' };
-const ANSWER_TITLE = { names: 'Note names', any: 'Piano', exact: 'Piano exact', intervals: 'Intervals' };
+const ANSWER_TITLE = { names: 'Note names', any: 'Piano', exact: 'Piano exact', intervals: 'Intervals', chords: 'Chords' };
 const CLEF_SHORT = { treble: 'Treble', bass: 'Bass', alto: 'Alto', grand: 'Grand staff' };
 const toRow = d => { const r = d.data(); return { ...r, id: d.id, path: d.ref.path, at: r.created_at && r.created_at.toDate ? r.created_at.toDate().toISOString() : new Date().toISOString() }; };
 // ---------- developer scores ----------
@@ -2612,7 +2613,7 @@ async function saveRun() {
 }
 function openBoard(run) {
   if (run) setBoardFilter(run);
-  else setBoardFilter({ mode: settings.mode === 'sprint' ? 'sprint' : 'arcade', diff: currentLevel(), clef: settings.clef, answer: isIvl() ? 'intervals' : settings.answer });
+  else setBoardFilter({ mode: settings.mode === 'sprint' ? 'sprint' : 'arcade', diff: currentLevel(), clef: settings.clef, answer: isChd() ? 'chords' : isIvl() ? 'intervals' : settings.answer });
   const p = getProfile(); boardScope = p && p.classCode ? 'class' : 'world';
   goTo('board', loadBoard);
 }
