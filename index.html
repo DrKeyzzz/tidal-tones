@@ -596,6 +596,8 @@ html[data-skin="day"] .icon-pick button .ic-svg { color: var(--moon); }
 
 /* "✉ Messages" link to the All games dashboard (added 2026-10-18) */
 .mtg-msgn{display:inline-block;min-width:18px;margin-left:6px;padding:1px 5px 0;border-radius:999px;background:#c0392b;color:#fff;font:700 11px/1.4 system-ui,sans-serif;letter-spacing:0;text-align:center;vertical-align:middle}
+#title[role="link"] { cursor: pointer; }
+body[data-view="splash"] #title[role="link"] { cursor: default; }
 </style>
 <style>
 /* Music Theory Games home link: the same in every game, on its own row at the top left of the header */
@@ -800,7 +802,7 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
     <div class="mtg-home"><a href="https://drkeyzzz.github.io/" title="Music Theory Academy home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>Music Theory Academy</a><a href="https://drkeyzzz.github.io/report/" title="See your report and ✏️ edit your avatar: what you're doing well, what to practice next, and the Locker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><span class="mtg-rl">My Report<span class="mtg-amp"> &amp; Avatar</span></span></a></div>
     <div class="brand">
       <div class="eyebrow"><span class="notes-only">A note-reading game</span><span class="ivl-only">An interval game</span></div>
-      <h1 id="title">Tidal Tones</h1>
+      <h1 id="title" role="link" tabindex="0" title="Back to the start">Tidal Tones</h1>
     </div>
     <div class="hud game-only">
       <div class="cell"><span class="k">Score</span><span class="v lamp" id="hud-score">0</span></div>
@@ -2779,6 +2781,14 @@ function launch() {
   ensureAudio(); beam.glow = 1; drill = null;
   goTo('game', startGame);
 }
+// the Tidal Tones title takes you back to the start; mid-game it pauses first so a stray tap never ends a run
+function titleHome() {
+  if (view() === 'splash') return;
+  if (view() === 'game' && game.running) { if (!game.paused) pause(true); return; }
+  toHarbor();
+}
+document.getElementById('title').addEventListener('click', titleHome);
+document.getElementById('title').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); titleHome(); } });
 function toHarbor() {
   game.running = false; game.paused = false; game.over = false;
   notes = []; homeward = []; floaters = []; particles = []; rightMarks = []; banner = null; spawnT = .6;
