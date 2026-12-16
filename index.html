@@ -1500,6 +1500,12 @@ function resize() {
   dpr = Math.min(2, window.devicePixelRatio || 1);
   W = w;
   g = Math.max(13, Math.min(18, w / 34));
+  if (isChd()) {
+    // Chords: the answer pad can have three rows, so the staff gives up room to keep the whole game on screen (no scrolling)
+    const rows = (settings.chAns === 'rq' ? 1 : 0) + 1 + (chdAsksInv() ? 1 : 0), padH = rows * 52 + 56;
+    const top = stage.getBoundingClientRect().top + scrollY;
+    g = Math.max(10, Math.min(g, (innerHeight - top - padH) / (grand() ? 25 : 15)));
+  }
   const base = (grand() ? 25 : 15) * g;
   H = Math.round(Math.max(base, 250));
   sky = H - base;
@@ -2078,7 +2084,7 @@ function applySettingsFromUrl() {
       set.add('level'); if (isIvl()) set.add('ivl');
     }
     // the radios in the start screen and More options (applySettings reads them)
-    for (const k of ['clef', 'mode', 'filter', 'acc', 'answer', 'names', 'labels', 'ivl']) {
+    for (const k of ['clef', 'mode', 'filter', 'acc', 'answer', 'names', 'labels', 'ivl', 'chAns', 'chInv']) {
       const v = s[k], inp = typeof v === 'string' && /^[a-z]+$/.test(v) && $('settings').querySelector(`input[name="${k}"][value="${v}"]`);
       if (inp) { inp.checked = true; set.add(k); }
     }
