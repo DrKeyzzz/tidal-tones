@@ -1302,7 +1302,11 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
   let unsubState = null;
   function watchState() {   // while a try runs, follow the teacher's Pause / Resume / End
     if (unsubState) return;
-    run(f => { unsubState = f.fs.onSnapshot(f.fs.doc(f.db, 'tests', T.id), s => { const st = (s.data() || {}).state || 'run'; if (T.doc) T.doc.state = st; if (T.running || st !== 'ended') stateCover(T.running || st === 'ended' ? st : 'run'); if (st === 'ended') T.running = false; }); }).catch(() => {});
+    // End while a try runs (2026-12-16 audit): the try is scored on the answers given so far (no min_n rule, like Scale Quest's teacher end).
+    // Before, the try stopped with NO score although the cover said the answers were saved.
+    run(f => { unsubState = f.fs.onSnapshot(f.fs.doc(f.db, 'tests', T.id), s => { const st = (s.data() || {}).state || 'run'; if (T.doc) T.doc.state = st; const was = T.running;
+      if (st === 'ended' && was) finish({ acc: T.n ? Math.round((T.r || 0) / T.n * 100) : 0, score: 0, quit: true, teacher: true });
+      if (was || st !== 'ended') stateCover(was || st === 'ended' ? st : 'run'); if (st === 'ended') T.running = false; }); }).catch(() => {});
   }
   async function begin() {
     const t = T.doc, p = profile(); if ((!p && !T.try) || left() === 0) return;
@@ -1329,7 +1333,7 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
     if (!T.active || !T.running || !T.doc) return false;
     T.running = false; clearInterval(progTimer);
     let acc = Math.max(0, Math.min(100, Math.round(r.acc || 0))); const score = Math.max(0, Math.min(1000000, Math.round(r.score || 0)));
-    let short = false; if (minOn() && (T.n || 0) < minN() && acc > 0) { acc = Math.round(acc * (T.n || 0) / minN()); short = true; }
+    let short = false; if (!r.teacher && minOn() && (T.n || 0) < minN() && acc > 0) { acc = Math.round(acc * (T.n || 0) / minN()); short = true; }
     const value = metric(acc, score), t = T.doc, cur = T.result || { best: 0, tries: 1 };
     // best try (2026-12-14, David): accuracy tests keep the highest accuracy, ties broken by points; points tests keep the most points
     const improved = value > cur.best || (t.grade !== 'score' && value === cur.best && score > (+cur.best_score || 0)); let saved = true;
@@ -1816,13 +1820,18 @@ function chdSATB(tones, inv, key) {
 const chdTop = n => n.tones.reduce((m, t) => Math.min(m, yOf(t.st, t.p)), Infinity) - (n.satb ? 3 * g : 0);
 const chdInvText = (n, inv = n.inv) => settings.chInv === 'figs' ? CHD_INV[n.size].figs[inv] : (inv ? CHD_INV[n.size].words[inv] + ' inv.' : 'root pos.');
 const chdSay = n => chdRootName(n.root) + ' ' + CHD_Q[n.q].l + (chdAsksInv() ? ' · ' + chdInvText(n) : '');
-/* Chords don't sail for the rocks (David 2026-12-16): one boat sails in, drops anchor mid-sea and waits.
-   In Levels the lighthouse dims while it waits; when the lamp goes dark the chord is lost (a lantern goes out).
-   Time: 12 s + 2 s for each part asked (root, quality, inversion), 8% less each level, never under 6 s. Practice and Sprint: no dimming. */
+/* Chords don't sail for the rocks (David, approved picks 2026-12-15): one boat sails in, drops anchor and waits as long as it takes.
+   Lighthouse Bonus: the lamp dims gold -> silver -> bronze but never goes out and the chord never ends.
+   Right on the first try = 10 + bonus (gold first 5 s +10, silver until 12 s +5, bronze 0) x streak (x2 at 5 in a row, x3 at 10, x4 at 15).
+   Right after a hint or a wrong tap = 5, no bonus, streak back to 0. Levels: 8 chords; 6 right on the first try moves you up, else the level repeats. */
 const chdDims = () => game.running && settings.mode === 'arcade';
-const chdTime = () => Math.max(6, (12 + 2 * ((settings.chAns === 'rq' ? 1 : 0) + 1 + (chdAsksInv() ? 1 : 0))) * Math.pow(.92, game.level - 1) / Math.max(1, game.pace || 1));
+const CHD_GOLD = 5, CHD_SILVER = 12;
+const chdTier = n => !n || n.age < CHD_GOLD ? 'gold' : n.age < CHD_SILVER ? 'silver' : 'bronze';
+const CHD_TIER = { gold: { bonus: 10, col: '#ffcc55', name: 'Gold' }, silver: { bonus: 5, col: '#d4dde8', name: 'Silver' }, bronze: { bonus: 0, col: '#d08a4e', name: 'Bronze' } };
 const chdAnchorU = n => Math.max(0, Math.min(.98, (spawnX() - Math.max(endX(n) + 3 * g, W * .46)) / (spawnX() - endX(n))));
-const chdLeft = () => { const n = notes[0]; return isChd() && chdDims() && n && n.kind === 'chd' && n.t0 ? Math.max(0, n.tl / n.t0) : 1; };
+// lamp brightness 1 (gold) -> .65 (silver ends) -> .4 (bronze); never dark
+const chdLeft = () => { const n = notes[0]; if (!(isChd() && chdDims() && n && n.kind === 'chd')) return 1; const a = n.age || 0;
+  return a < CHD_GOLD ? 1 : a < CHD_SILVER ? 1 - .35 * (a - CHD_GOLD) / (CHD_SILVER - CHD_GOLD) : Math.max(.4, .65 - .25 * Math.min(1, (a - CHD_SILVER) / 8)); };
 function chdBells(n) { n.tones.forEach((t, i) => setTimeout(() => buoyBell(12 * (octave(t.d) + 1) + SEMI[t.li] + t.a), n.satb ? 0 : i * 90)); }   // SATB: one block chord
 function drawChordBoat(n, x, col, home) {
   ctx.save();
@@ -1937,7 +1946,7 @@ function buildChdPad() {
   for (const q of S.q) btn((q === tri[0] || q === sev[0]) ? (qc._g = grp(qc)) : qc._g, CHD_Q[q].n, P.q === q, () => { const c = chdCur(); if (rq && c.root == null) { focusToast('Tap the root first'); return; } c.q = q; c.inv = null; buildChdPad(); chdTry(); }).title = CHD_Q[q].l;
   if (chdHintsOn()) {
     const hb = btn(grp(qc, 'sg'), '💡 Hint', false, () => chdHint(), 'hint'); hb.id = 'chd-hint';
-    hb.disabled = !P.boat || P.boat.hintAt != null; hb.title = settings.mode === 'practice' ? 'Show a hint' : 'Show a hint (this chord scores half)';
+    hb.disabled = !P.boat || P.boat.hintAt != null; hb.title = settings.mode === 'practice' ? 'Show a hint' : 'Show a hint (this chord then scores 5)';
   }
   if (chdAsksInv()) {
     const size = P.q ? CHD_Q[P.q].s.length + 1 : S.q.some(q => CHD_SEV.includes(q)) ? 4 : 3, r = grp(row('inv', 'Inversion'));
@@ -2456,12 +2465,15 @@ let syncTimer = 0;
 // at most one progress save a minute per student (plus one when the page is hidden), so a busy class stays inside Firebase's free daily limit
 let lastSync = 0;
 function scheduleSync() { clearTimeout(syncTimer); syncTimer = setTimeout(() => { lastSync = Date.now(); syncProgress(); }, Math.max(2000, lastSync + 60000 - Date.now())); }
+// Teacher minutes = the student's own active practice time (2026-12-16 audit): the home page and the Assignment complete card count
+// MTG_HIST active time, which is more than the time between answers; send the larger so the dashboard never shows less than the student sees.
+const histMs = (game, date, p) => { try { const h = JSON.parse(localStorage.getItem('mtg_hist_v1:' + (p.first + p.init).toLowerCase().replace(/[^a-z]/g, '')) || 'null'); return +((((h && h.days) || {})[date] || {})[game] || {}).ms || 0; } catch (e) { return 0; } };
 async function syncProgress() {
   clearTimeout(syncTimer);
   const p = tracked(), d = readDay(); if (!p || !d || !d.answers) return;
   const missed = Object.fromEntries(Object.entries(d.missed).filter(([, v]) => v[0]).sort((a, b) => b[1][0] - a[1][0]).slice(0, 15));
   const base = { date: d.date, sid: d.sid, student: displayName(p),
-    answers: d.answers, correct: d.correct, minutes: Math.max(1, Math.round(d.ms / 60000)), first_at: d.first, last_at: d.last,
+    answers: d.answers, correct: d.correct, minutes: Math.min(1440, Math.max(1, Math.round(Math.max(d.ms, histMs('tidal', d.date, p)) / 60000))), first_at: d.first, last_at: d.last,
     games: d.games, best_score: d.best_score, best_level: d.best_level, by_game: d.by_game, missed, runs: d.runs };
   try {   // the same summary goes to each class (with a teacher) the student is in
     const { fs, db } = await fb();
@@ -2927,7 +2939,9 @@ function settle(n, ok, guessText) {
   if (ok) {
     notes.shift();
     guideHome(n, true);
-    if (!n.hinted) game.streak++; game.bestStreak = Math.max(game.bestStreak, game.streak); game.hits++;
+    const helped = n.kind === 'chd' && (n.hinted || n.missed);
+    if (helped) game.streak = 0; else game.streak++;
+    game.bestStreak = Math.max(game.bestStreak, game.streak); game.hits++;
     const mult = Math.min(4, 1 + Math.floor(game.streak / 10));
     let pts;
     if (settings.mode === 'sprint') {
@@ -2936,11 +2950,20 @@ function settle(n, ok, guessText) {
       pts = (10 + Math.round(10 * Math.max(0, 1 - age / 3))) * mult;
       floaters.push({ x: noteX(n), y: yOf(n.staff, n.p) + 2.2 * g, text: '+' + pts, color: C.safe, life: .9, max: .9 });
     } else pts = 10 * (settings.mode === 'arcade' ? game.level : 1) * mult;
-    if (n.kind === 'chd' && n.t0 && chdDims()) pts = Math.round(pts * (.5 + .5 * Math.max(0, n.tl / n.t0)));   // Chords: a brighter lamp scores more
-    if (n.hinted) pts = Math.round(pts / 2);
+    if (n.kind === 'chd' && settings.mode === 'arcade') {
+      const tier = CHD_TIER[chdTier(n)], m = game.streak >= 15 ? 4 : game.streak >= 10 ? 3 : game.streak >= 5 ? 2 : 1;
+      pts = helped ? 5 : (10 + tier.bonus) * m;
+      floaters.push({ x: noteX(n), y: chdTop(n) - 3.4 * g, text: helped ? '+5' : `${tier.name} +${pts}${m > 1 ? ' (×' + m + ')' : ''}`, color: helped ? C.mist : tier.col, life: 1.3, max: 1.3 });
+      if (!helped && tier === CHD_TIER.gold) { tone(1568, .12, 'sine', .06); beam.glow = 1; }
+      game.chdN = (game.chdN || 0) + 1; if (!helped) game.chdFirst = (game.chdFirst || 0) + 1;
+    }
     game.score += pts;
     record(n, true); adaptPace(true);
-    if (settings.mode === 'arcade' && game.hits % 8 === 0) {
+    if (isChd() && settings.mode === 'arcade' && game.chdN >= 8 && (game.chdFirst || 0) < 6) {
+      banner = { text: 'AGAIN', sub: `${game.chdFirst || 0} of 8 on the first try · 6 moves you up · you're close`, life: SPLASH };
+      game.chdN = 0; game.chdFirst = 0;
+    } else if (isChd() ? settings.mode === 'arcade' && game.chdN >= 8 : settings.mode === 'arcade' && game.hits % 8 === 0) {
+      game.chdN = 0; game.chdFirst = 0;
       game.level++; tideUp(); game.pace = 1 + (game.pace - 1) / 2;
       if (expertOn() && game.level >= EXPERT_FROM) { game.keyPending = true; game.pendingSplash = game.level; }
       else if (isChd() || (isIvl() && settings.keys.length > 1)) { game.keyPending = true; game.pendingSplash = game.level; }
@@ -2952,8 +2975,8 @@ function settle(n, ok, guessText) {
     adaptPace(false);
     if (settings.mode === 'arcade' && !isChd()) { loseLight(1); if (game.lamps <= 0) { record(n, false); hud(); endGame(); return; } }
     n.flash = .45; n.jit = .3;
-    record(n, false);
-    if (n.kind === 'chd') setTimeout(() => chdHint(n, true), 600);
+    if (!n.missed) record(n, false);
+    if (n.kind === 'chd') { n.missed = true; setTimeout(() => chdHint(n, true), 600); }
     // corrective feedback: name the right answer, light its line or space, and play it
     const right = n.kind === 'chd' ? chdSay(n) : n.kind === 'ivl' ? ivlSay(ivlKey(n.ivl)) : settings.answer === 'exact' ? nameOf(n) : nameOf(n, false);
     floaters.push({ x: noteX(n), y: (n.kind === 'chd' ? chdTop(n) : yOf(n.staff, n.kind === 'ivl' ? Math.max(n.p, n.p2) : n.p)) - 1.8 * g, text: '✗ Not ' + guessText + ' — it\u2019s ' + right, color: C.flare, life: 1.1, max: 1.1 });
@@ -3006,7 +3029,7 @@ function update(dt) {
   } else if (game.running && game.hold > 0) {
     game.hold -= dt;                                              // the Key of … splash holds the water clear
   } else if (game.running && isChd()) {
-    if (!notes.length && spawnT <= 0) { const n = makeNote(); n.born = game.elapsed; n.t0 = n.tl = chdTime(); notes.push(n); if (settings.chd === 'easy' && game.hits + game.lost + game.wrong < 3) setTimeout(() => chdHint(n, true), 1300); }
+    if (!notes.length && spawnT <= 0) { const n = makeNote(); n.born = game.elapsed; n.age = 0; notes.push(n); if (settings.chd === 'easy' && game.hits + game.lost + game.wrong < 3) setTimeout(() => chdHint(n, true), 1300); }
     else if (notes.length) spawnT = .5;
   } else if (game.running && settings.mode === 'sprint') {
     // one boat at a time; the next one appears already in view the instant the last is gone
@@ -3016,12 +3039,11 @@ function update(dt) {
     if (n.kind === 'chd' && game.running) {
       const a = chdAnchorU(n);
       n.u = Math.min(a, n.u + dt / 1.2);                                     // sail in, then ride at anchor
-      if (n.u >= a - 1e-3 && chdDims() && n.t0) n.tl -= dt;
-      if (n === notes[0]) { const hb = document.getElementById('chd-hint'); if (hb) hb.style.setProperty('--glow', chdDims() ? (1 - chdLeft()).toFixed(2) : '.3'); }
+      if (n.u >= a - 1e-3 && game.running) n.age = (n.age || 0) + dt;
+      if (n === notes[0]) { const hb = document.getElementById('chd-hint'); if (hb) hb.style.setProperty('--glow', chdDims() ? ((1 - chdLeft()) / .6).toFixed(2) : '.3'); }
     } else n.u += dt / T;
     n.flash = Math.max(0, n.flash - dt); n.jit = Math.max(0, n.jit - dt); }
   if (game.running) {
-    if (notes.length && notes[0].kind === 'chd' && notes[0].t0 && notes[0].tl <= 0) { const n = notes.shift(); wreck(n); if (!game.running) return; }
     while (notes.length && notes[0].u >= 1) { const n = notes.shift(); wreck(n); if (!game.running) return; }
   } else {
     // attract mode: the keeper guides boats in on their own
@@ -3298,7 +3320,8 @@ function drawLighthouse() {
   const left = chdLeft(), warn = left < .25 && !reduceMotion ? .75 + .25 * Math.sin(clock * 14) : 1;
   const lit = (game.running && settings.mode === 'arcade' && !isChd() ? .35 + .65 * game.lamps / 6 : 1) * (.12 + .88 * left) * warn;
   ctx.globalAlpha = lampFlicker > 0 && !reduceMotion ? lit * (.4 + .6 * Math.abs(Math.sin(lampFlicker * 30))) : lit;
-  ctx.fillStyle = C.light; ctx.shadowColor = C.light; ctx.shadowBlur = (18 + beam.glow * 20) * lit;
+  const lc = isChd() && chdDims() && notes[0] ? CHD_TIER[chdTier(notes[0])].col : C.light;
+  ctx.fillStyle = lc; ctx.shadowColor = lc; ctx.shadowBlur = (18 + beam.glow * 20) * lit;
   ctx.fillRect(L.x - .4 * g, L.y - .35 * g, .8 * g, .75 * g); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
   ctx.fillStyle = C.iron;
   ctx.beginPath(); ctx.moveTo(L.x - .6 * g, L.y - .35 * g); ctx.lineTo(L.x, L.y - 1 * g); ctx.lineTo(L.x + .6 * g, L.y - .35 * g); ctx.closePath(); ctx.fill();
@@ -3680,11 +3703,11 @@ function showHowTo(then) {
     : `Name its note: ${tap.toLowerCase()} the letter on the pad${touchy() ? '' : ', or type it (<b style="white-space:nowrap">A–G</b>)'}.`;
   const last = settings.mode === 'sprint' ? 'You have <b>60 seconds</b>. Faster answers score more.'
     : settings.mode === 'practice' ? '<b>Practice</b> is calm water: no lanterns to lose.' + (touchy() ? '' : ' Press <b>Esc</b> to stop.')
-    : isChd() ? 'No lanterns to lose. Every <b>8 chords</b> starts a new level with less time; answer while the lamp is bright for more points. Pause and <b>Finish</b> to save your score.'
+    : isChd() ? 'No lanterns to lose. 8 chords a level: get <b>6 right on the first try</b> to move up. Pause and <b>Finish</b> to save your score.'
     : 'Every <b>8 boats</b> home starts a faster level. A boat on the rocks puts out a lantern.';
   const box = document.createElement('div'); box.className = 'howto-pop'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'howto-title');
   box.innerHTML = `<div class="card"><h2 id="howto-title">How to play</h2><ol>
-    <li><i>1</i><span>${isChd() ? 'A chord boat drops anchor in the <b>beam</b>.' + (settings.mode === 'arcade' ? ' The lighthouse slowly dims: name the chord before it goes dark, and the 💡 Hint lights up when you need help.' : '') : 'Boats are sailing for the rocks. The lighthouse <b>beam</b> finds the next one.'}</span></li>
+    <li><i>1</i><span>${isChd() ? 'A chord boat drops anchor in the <b>beam</b>.' + (settings.mode === 'arcade' ? ' It waits for you. The lamp dims from <b>gold</b> to <b>silver</b> to <b>bronze</b>: answer while it glows gold for the biggest bonus. The 💡 Hint lights up when you need help.' : '') : 'Boats are sailing for the rocks. The lighthouse <b>beam</b> finds the next one.'}</span></li>
     <li><i>2</i><span>${how}</span></li>
     <li><i>3</i><span>${last}</span></li></ol>
     <button class="btn big" type="button">${then ? 'Got it · light the lamp' : 'Got it'}</button></div>`;
@@ -4309,125 +4332,6 @@ headerHints({
 });
 })();
 </script>
-<!-- MTG_ACTIVITY start: identical in every game, only data-game changes. Master copy: Music Games/shared/mtg-activity.snippet.html -->
-<script id="mtg-activity" data-game="tidal">
-/* Activity log (added 2026-11-01; time and progress 2026-11-02). Once per game per browser tab, 20 seconds after the page
-   opens (so quick bounces don't count), the page adds one record to Firestore activity/: who (first name + last initial,
-   or Guest), the active class code, the game, the device (phone / tablet / computer, system, browser, window width) and
-   the server time. While the visit goes on it keeps a tally from the game's 'mtghist' events (sent by MTG_HIST.note/run,
-   guests too): answers, correct, rounds, best score, furthest level, seconds on screen and seconds playing (gaps between
-   answers under 2 minutes) and the parts played (Brainwaves areas: the game id each answer was saved under, when it
-   isn't the page's own id). It updates the same record every 3 minutes when something changed and once when the page is
-   hidden or closed. Nobody can read the records except the admin (dashboard Activity tab). No sign-in, no SDK: REST calls.
-   On localhost it sends nothing unless the address has ?activity=1. */
-(function(){
-  var me = document.currentScript, GAME = me && me.getAttribute('data-game');
-  if (!GAME || window.MTGActivity) return;
-  window.MTGActivity = true;
-  // The Privacy link (2026-11-04; the Support link was taken out 2026-11-17 until paid plans are set up): next to the Feedback button when the page has one,
-  // else in a small footer of their own.
-  function privacyLink(){
-    if (document.querySelector('.mtg-privacy')) return;
-    function link(href, text, cls, color){ var a = document.createElement('a'); a.href = href; a.className = cls; a.textContent = text;
-      a.style.cssText = 'font-size:14px;color:' + color + ';text-decoration:underline;align-self:center'; return a; }
-    var a = link('/privacy/', 'Privacy', 'mtg-privacy', 'var(--dim,var(--muted,#9aa7bb))');
-    var foot = document.querySelector('.mtgfb-foot');
-    if (foot) { foot.style.gap = '18px'; foot.style.alignItems = 'center'; foot.style.flexWrap = 'wrap'; foot.appendChild(a); return; }
-    foot = document.createElement('div'); foot.style.cssText = 'display:flex;justify-content:center;gap:18px;padding:16px 12px 26px';
-    foot.appendChild(a); document.body.appendChild(foot);
-  }
-  if (document.readyState === 'complete') setTimeout(privacyLink, 500); else addEventListener('load', function(){ setTimeout(privacyLink, 500); });
-  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/[?&]activity=1\b/.test(location.search)) return;
-  var KEY = 'AIzaSyDU9vbCWJ4yWuD8bAX984DmQF4dvo13BHs', DOCS = 'projects/rhythm-trainer-fc313/databases/(default)/documents';
-  var SEEN = 'mtg_act_v1:' + GAME;
-  try { if (sessionStorage.getItem(SEEN)) return; } catch(e){ return; }
-
-  // ---------- the tally for this visit ----------
-  var T = { answers: 0, correct: 0, rounds: 0, best: 0, level: 0 }, playMs = 0, lastAns = 0, pageMs = 0, visSince = document.hidden ? 0 : Date.now();
-  var PARTS = [];   // parts of the game played this visit (Brainwaves areas), in the order first played
-  var id = '', sent = '';   // the record's id once created; the counters last sent
-  function pageS(){ return Math.round((pageMs + (visSince ? Date.now() - visSince : 0)) / 1000); }
-  addEventListener('mtghist', function(e){
-    var d = e.detail || {};
-    if (d.game && d.game !== GAME && PARTS.indexOf(String(d.game)) < 0) PARTS.push(String(d.game).slice(0, 20));
-    if (d.type === 'note') {
-      var now = Date.now();
-      if (lastAns && now - lastAns < 120000) playMs += now - lastAns;   // a pause over 2 minutes isn't playing
-      lastAns = now; T.answers++; if (d.ok) T.correct++;
-    } else if (d.type === 'run') {
-      var r = d.r || {};
-      T.rounds++; T.best = Math.max(T.best, Math.round(+r.score || 0)); T.level = Math.max(T.level, Math.round(+r.level || 0));
-    }
-  });
-  function counters(){
-    return { answers: T.answers, correct: T.correct, rounds: T.rounds, best: Math.min(T.best, 1e9), level: Math.min(T.level, 10000),
-      page_s: Math.min(pageS(), 86400), play_s: Math.min(Math.round(playMs / 1000), 86400) };
-  }
-
-  // ---------- who is playing (shared sign-in), read when the record is created ----------
-  function who(){
-    try {
-      if (sessionStorage.getItem('music_guest') === '1') return null;
-      var p = JSON.parse(localStorage.getItem('rdt_profile_v1') || 'null');
-      return p && p.first && p.init ? p : null;
-    } catch(e){ return null; }
-  }
-  function activeCode(p){
-    var l = Array.isArray(p.classes) && p.classes.length ? p.classes : (p.classCode ? [{ code: p.classCode }] : []);
-    l = l.filter(function(c){ return c && c.code; });
-    return l.length ? String(l[0].code).slice(0, 20) : '';
-  }
-  function device(){
-    var u = navigator.userAgent || '', touch = navigator.maxTouchPoints > 1;
-    var os = /iPhone|iPod/.test(u) ? 'iPhone' : /iPad/.test(u) || (/Macintosh/.test(u) && touch) ? 'iPad' : /Android/.test(u) ? 'Android'
-      : /CrOS/.test(u) ? 'Chromebook' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : /Linux/.test(u) ? 'Linux' : 'Other';
-    var kind = os === 'iPhone' || (os === 'Android' && /Mobile/.test(u)) ? 'Phone' : os === 'iPad' || os === 'Android' ? 'Tablet' : 'Computer';
-    var br = /Edg\//.test(u) ? 'Edge' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : '';
-    return (kind + ' · ' + os + (br ? ' · ' + br : '') + ' · ' + Math.round(innerWidth) + 'px').slice(0, 40);
-  }
-
-  // ---------- sending ----------
-  function ints(c){ var f = {}; for (var k in c) f[k] = { integerValue: String(c[k]) }; return f; }
-  function parts(){ return PARTS.join(',').slice(0, 120); }
-  function commit(write, done){
-    try {
-      fetch('https://firestore.googleapis.com/v1/' + DOCS + ':commit?key=' + KEY, {
-        method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [write] })
-      }).then(function(r){ if (r.ok && done) done(); }).catch(function(){});
-    } catch(e){}
-  }
-  function create(){
-    try { if (sessionStorage.getItem(SEEN)) return; sessionStorage.setItem(SEEN, '1'); } catch(e){ return; }
-    var p = who(), f = String(p ? p.first : ''), c = counters(), fields = ints(c), newId = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-    fields.name = { stringValue: p ? (f.charAt(0).toUpperCase() + f.slice(1) + ' ' + p.init + '.').slice(0, 24) : 'Guest' };
-    fields.sid = { stringValue: p ? (p.first + p.init).toLowerCase().replace(/[^a-z]/g, '').slice(0, 16) : '' };
-    fields.class_code = { stringValue: p ? activeCode(p) : '' };
-    fields.game = { stringValue: GAME };
-    fields.device = { stringValue: device() };
-    fields.parts = { stringValue: parts() };
-    var snap = JSON.stringify(c) + parts();
-    commit({ update: { name: DOCS + '/activity/' + newId, fields: fields },
-      updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }, { fieldPath: 'seen', setToServerValue: 'REQUEST_TIME' }],
-      currentDocument: { exists: false } }, function(){ id = newId; sent = snap; });
-  }
-  function update(){
-    if (!id) return;
-    var c = counters(), snap = JSON.stringify(c) + parts(), f = ints(c);
-    if (snap === sent) return;
-    f.parts = { stringValue: parts() };
-    commit({ update: { name: DOCS + '/activity/' + id, fields: f }, updateMask: { fieldPaths: Object.keys(f) },
-      updateTransforms: [{ fieldPath: 'seen', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: true } }, function(){ sent = snap; });
-  }
-  document.addEventListener('visibilitychange', function(){
-    if (document.hidden) { if (visSince) { pageMs += Date.now() - visSince; visSince = 0; } update(); }
-    else if (!visSince) visSince = Date.now();
-  });
-  addEventListener('pagehide', update);
-  setTimeout(create, 20000);
-  setInterval(update, 180000);
-})();
-</script>
-<!-- MTG_ACTIVITY end -->
 <!-- MTG_ASSIGN start: identical in every game, only data-game changes. Master copy: Music Games/shared/mtg-assign.snippet.html (install with shared/apply-assign.py). -->
 <!-- "Assignment complete": when a signed-in student reaches the goal of their teacher's assignment in this game, a card pops up
      (Back to home / Keep practicing), so nobody does 80 when 40 was asked. It counts exactly like the home page's "From your teacher"
@@ -6655,6 +6559,134 @@ function voice({ pitch = 280, glide = 1, f1 = 700, f2 = 1200, f1b, f2b, dur = .1
 })();
 </script>
 <!-- MTG_AVATAR end -->
+<!-- MTG_ACTIVITY start: identical in every game, only data-game changes. Master copy: Music Games/shared/mtg-activity.snippet.html -->
+<script id="mtg-activity" data-game="tidal">
+/* Activity log (added 2026-11-01; time and progress 2026-11-02). Once per game per browser tab, 20 seconds after the page
+   opens (so quick bounces don't count), the page adds one record to Firestore activity/: who (first name + last initial,
+   or Guest), the active class code, the game, the device (phone / tablet / computer, system, browser, window width) and
+   the server time. While the visit goes on it keeps a tally from the game's 'mtghist' events (sent by MTG_HIST.note/run,
+   guests too): answers, correct, rounds, best score, furthest level, seconds on screen and seconds playing (gaps between
+   answers under 2 minutes) and the parts played (Brainwaves areas: the game id each answer was saved under, when it
+   isn't the page's own id). It updates the same record every 3 minutes when something changed and once when the page is
+   hidden or closed. Nobody can read the records except the admin (dashboard Activity tab). No sign-in, no SDK: REST calls.
+   On localhost it sends nothing unless the address has ?activity=1. */
+(function(){
+  var me = document.currentScript, GAME = me && me.getAttribute('data-game');
+  if (!GAME || window.MTGActivity) return;
+  window.MTGActivity = true;
+  // The Privacy link (2026-11-04; the Support link was taken out 2026-11-17 until paid plans are set up): next to the Feedback button when the page has one,
+  // else in a small footer of their own.
+  function privacyLink(){
+    if (document.querySelector('.mtg-privacy')) return;
+    function link(href, text, cls, color){ var a = document.createElement('a'); a.href = href; a.className = cls; a.textContent = text;
+      a.style.cssText = 'font-size:14px;color:' + color + ';text-decoration:underline;align-self:center'; return a; }
+    var a = link('/privacy/', 'Privacy', 'mtg-privacy', 'var(--dim,var(--muted,#9aa7bb))');
+    var foot = document.querySelector('.mtgfb-foot');
+    if (foot) { foot.style.gap = '18px'; foot.style.alignItems = 'center'; foot.style.flexWrap = 'wrap'; foot.appendChild(a); return; }
+    foot = document.createElement('div'); foot.style.cssText = 'display:flex;justify-content:center;gap:18px;padding:16px 12px 26px';
+    foot.appendChild(a); document.body.appendChild(foot);
+  }
+  if (document.readyState === 'complete') setTimeout(privacyLink, 500); else addEventListener('load', function(){ setTimeout(privacyLink, 500); });
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !/[?&]activity=1\b/.test(location.search)) return;
+  var KEY = 'AIzaSyDU9vbCWJ4yWuD8bAX984DmQF4dvo13BHs', DOCS = 'projects/rhythm-trainer-fc313/databases/(default)/documents';
+  var SEEN = 'mtg_act_v1:' + GAME;
+  try { if (sessionStorage.getItem(SEEN)) return; } catch(e){ return; }
+
+  // ---------- the tally for this visit ----------
+  var T = { answers: 0, correct: 0, rounds: 0, best: 0, level: 0 }, playMs = 0, lastAns = 0, pageMs = 0, visSince = document.hidden ? 0 : Date.now();
+  var PARTS = [];   // parts of the game played this visit (Brainwaves areas), in the order first played
+  var id = '', sent = '';   // the record's id once created; the counters last sent
+  function pageS(){ return Math.round((pageMs + (visSince ? Date.now() - visSince : 0)) / 1000); }
+  addEventListener('mtghist', function(e){
+    var d = e.detail || {};
+    if (d.game && d.game !== GAME && PARTS.indexOf(String(d.game)) < 0) PARTS.push(String(d.game).slice(0, 20));
+    if (d.type === 'note') {
+      var now = Date.now();
+      if (lastAns && now - lastAns < 120000) playMs += now - lastAns;   // a pause over 2 minutes isn't playing
+      lastAns = now; T.answers++; if (d.ok) T.correct++;
+    } else if (d.type === 'run') {
+      var r = d.r || {};
+      T.rounds++; T.best = Math.max(T.best, Math.round(+r.score || 0)); T.level = Math.max(T.level, Math.round(+r.level || 0));
+    }
+  });
+  // play_s (2026-12-16 audit): at least the active practice time MTG_HIST added for this game during this visit, the same minutes the
+  // student's home page counts (Earshot Saloon assignment minutes come from here); before, only the time between answers counted.
+  function histMs(){ try { var p = who(); if (!p) return 0; var h = JSON.parse(localStorage.getItem('mtg_hist_v1:' + (p.first + p.init).toLowerCase().replace(/[^a-z]/g, '')) || 'null'), n = new Date();
+    var dk = n.getFullYear() + '-' + ('0' + (n.getMonth() + 1)).slice(-2) + '-' + ('0' + n.getDate()).slice(-2), g = h && h.days && h.days[dk] && h.days[dk][GAME];
+    return { day: dk, ms: (g && +g.ms) || 0 }; } catch(e){ return 0; } }
+  var hist0 = histMs(), histAdd = 0, histLast = 0;   // after midnight the new day's time is added on, so play_s never goes down
+  function activeMs(){ var h = histMs(); if (!h) return histLast; if (!hist0) hist0 = { day: h.day, ms: h.ms };
+    if (h.day !== hist0.day) { histAdd = histLast; hist0 = { day: h.day, ms: 0 }; }
+    histLast = Math.max(histLast, histAdd + Math.max(0, h.ms - hist0.ms)); return histLast; }
+  function counters(){
+    return { answers: T.answers, correct: T.correct, rounds: T.rounds, best: Math.min(T.best, 1e9), level: Math.min(T.level, 10000),
+      page_s: Math.min(pageS(), 86400), play_s: Math.min(Math.round(Math.max(playMs, activeMs()) / 1000), 86400) };
+  }
+
+  // ---------- who is playing (shared sign-in), read when the record is created ----------
+  function who(){
+    try {
+      if (sessionStorage.getItem('music_guest') === '1') return null;
+      var p = JSON.parse(localStorage.getItem('rdt_profile_v1') || 'null');
+      return p && p.first && p.init ? p : null;
+    } catch(e){ return null; }
+  }
+  function activeCode(p){
+    var l = Array.isArray(p.classes) && p.classes.length ? p.classes : (p.classCode ? [{ code: p.classCode }] : []);
+    l = l.filter(function(c){ return c && c.code; });
+    return l.length ? String(l[0].code).slice(0, 20) : '';
+  }
+  function device(){
+    var u = navigator.userAgent || '', touch = navigator.maxTouchPoints > 1;
+    var os = /iPhone|iPod/.test(u) ? 'iPhone' : /iPad/.test(u) || (/Macintosh/.test(u) && touch) ? 'iPad' : /Android/.test(u) ? 'Android'
+      : /CrOS/.test(u) ? 'Chromebook' : /Mac/.test(u) ? 'Mac' : /Windows/.test(u) ? 'Windows' : /Linux/.test(u) ? 'Linux' : 'Other';
+    var kind = os === 'iPhone' || (os === 'Android' && /Mobile/.test(u)) ? 'Phone' : os === 'iPad' || os === 'Android' ? 'Tablet' : 'Computer';
+    var br = /Edg\//.test(u) ? 'Edge' : /CriOS|Chrome\//.test(u) ? 'Chrome' : /FxiOS|Firefox\//.test(u) ? 'Firefox' : /Safari\//.test(u) ? 'Safari' : '';
+    return (kind + ' · ' + os + (br ? ' · ' + br : '') + ' · ' + Math.round(innerWidth) + 'px').slice(0, 40);
+  }
+
+  // ---------- sending ----------
+  function ints(c){ var f = {}; for (var k in c) f[k] = { integerValue: String(c[k]) }; return f; }
+  function parts(){ return PARTS.join(',').slice(0, 120); }
+  function commit(write, done){
+    try {
+      fetch('https://firestore.googleapis.com/v1/' + DOCS + ':commit?key=' + KEY, {
+        method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [write] })
+      }).then(function(r){ if (r.ok && done) done(); }).catch(function(){});
+    } catch(e){}
+  }
+  function create(){
+    try { if (sessionStorage.getItem(SEEN)) return; sessionStorage.setItem(SEEN, '1'); } catch(e){ return; }
+    var p = who(), f = String(p ? p.first : ''), c = counters(), fields = ints(c), newId = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    fields.name = { stringValue: p ? (f.charAt(0).toUpperCase() + f.slice(1) + ' ' + p.init + '.').slice(0, 24) : 'Guest' };
+    fields.sid = { stringValue: p ? (p.first + p.init).toLowerCase().replace(/[^a-z]/g, '').slice(0, 16) : '' };
+    fields.class_code = { stringValue: p ? activeCode(p) : '' };
+    fields.game = { stringValue: GAME };
+    fields.device = { stringValue: device() };
+    fields.parts = { stringValue: parts() };
+    var snap = JSON.stringify(c) + parts();
+    commit({ update: { name: DOCS + '/activity/' + newId, fields: fields },
+      updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }, { fieldPath: 'seen', setToServerValue: 'REQUEST_TIME' }],
+      currentDocument: { exists: false } }, function(){ id = newId; sent = snap; });
+  }
+  function update(){
+    if (!id) return;
+    var c = counters(), snap = JSON.stringify(c) + parts(), f = ints(c);
+    if (snap === sent) return;
+    f.parts = { stringValue: parts() };
+    commit({ update: { name: DOCS + '/activity/' + id, fields: f }, updateMask: { fieldPaths: Object.keys(f) },
+      updateTransforms: [{ fieldPath: 'seen', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: true } }, function(){ sent = snap; });
+  }
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden) { if (visSince) { pageMs += Date.now() - visSince; visSince = 0; } update(); }
+    else if (!visSince) visSince = Date.now();
+  });
+  addEventListener('pagehide', update);
+  setTimeout(create, 20000);
+  setInterval(update, 180000);
+})();
+</script>
+<!-- MTG_ACTIVITY end -->
 <!-- MTG_TIME start: identical in every game, only data-mount / data-place change. Master copy: Music Games/shared/mtg-time.snippet.html -->
 <script id="mtg-time" data-mount=".mtg-home" data-place="append">
 /* Practice time box (added 2026-10-16). Shows "Today: N min" (every game added together) and "All time" with a
