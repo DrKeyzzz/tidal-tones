@@ -1772,6 +1772,13 @@ function chdPlace(tones, q, inv, key) {
 const chdTop = n => n.tones.reduce((m, t) => Math.min(m, yOf(t.st, t.p)), Infinity);
 const chdInvText = (n, inv = n.inv) => settings.chInv === 'figs' ? CHD_INV[n.size].figs[inv] : (inv ? CHD_INV[n.size].words[inv] + ' inv.' : 'root pos.');
 const chdSay = n => chdRootName(n.root) + ' ' + CHD_Q[n.q].l + (chdAsksInv() ? ' · ' + chdInvText(n) : '');
+/* Chords don't sail for the rocks (David 2026-12-16): one boat sails in, drops anchor mid-sea and waits.
+   In Levels the lighthouse dims while it waits; when the lamp goes dark the chord is lost (a lantern goes out).
+   Time: 12 s + 2 s for each part asked (root, quality, inversion), 8% less each level, never under 6 s. Practice and Sprint: no dimming. */
+const chdDims = () => game.running && settings.mode === 'arcade';
+const chdTime = () => Math.max(6, (12 + 2 * ((settings.chAns === 'rq' ? 1 : 0) + 1 + (chdAsksInv() ? 1 : 0))) * Math.pow(.92, game.level - 1) / Math.max(1, game.pace || 1));
+const chdAnchorU = n => Math.max(0, Math.min(.98, (spawnX() - Math.max(endX(n) + 3 * g, W * .56)) / (spawnX() - endX(n))));
+const chdLeft = () => { const n = notes[0]; return isChd() && chdDims() && n && n.kind === 'chd' && n.t0 ? Math.max(0, n.tl / n.t0) : 1; };
 function chdBells(n) { n.tones.forEach((t, i) => setTimeout(() => buoyBell(12 * (octave(t.d) + 1) + SEMI[t.li] + t.a), i * 90)); }
 function drawChordBoat(n, x, col, home) {
   ctx.save();
@@ -2839,9 +2846,9 @@ function wreck(n) {
   if (!reduceMotion) shake = .3;
   for (let i = 0; i < (reduceMotion ? 8 : 24); i++) {
     const a = -Math.PI / 2 + (Math.random() - .5) * 2.2, s = (Math.random() + .5) * g * 6;
-    particles.push({ x: reefX() + g, y: seaY(), vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .8, max: .8, c: i % 3 ? C.moon : C.mist, grav: g * 14 });
+    particles.push({ x: n.kind === 'chd' ? noteX(n) : reefX() + g, y: seaY(), vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .8, max: .8, c: i % 3 ? C.moon : C.mist, grav: g * 14 });
   }
-  floaters.push({ x: reefX() + 5 * g, y: y - 1.8 * g, text: '✗ That was ' + labelOf(n), color: C.flare, life: 1.8, max: 1.8 });
+  floaters.push({ x: n.kind === 'chd' ? noteX(n) : reefX() + 5 * g, y: (n.kind === 'chd' ? chdTop(n) : y) - 1.8 * g, text: (n.kind === 'chd' ? '✗ The lamp went dark: ' : '✗ That was ') + labelOf(n), color: C.flare, life: 1.8, max: 1.8 });
   showRight(n, 1.2);
   if (settings.answer !== 'names' && !keyGame()) flashPiano(pianoKeysFor(midiOf(n), settings.answer === 'exact'), 'show', 1200);
   if (n.kind === 'chd') setTimeout(() => chdBells(n), 150);
@@ -2875,12 +2882,22 @@ function update(dt) {
     if (!notes.length) { applyPendingKey(); if (!expertOn()) spawnT = 1.2; }
   } else if (game.running && game.hold > 0) {
     game.hold -= dt;                                              // the Key of … splash holds the water clear
+  } else if (game.running && isChd()) {
+    if (!notes.length && spawnT <= 0) { const n = makeNote(); n.born = game.elapsed; n.t0 = n.tl = chdTime(); notes.push(n); }
+    else if (notes.length) spawnT = .5;
   } else if (game.running && settings.mode === 'sprint') {
     // one boat at a time; the next one appears already in view the instant the last is gone
     if (!notes.length) { const n = makeNote(); n.u = Math.min(.5, (spawnX() - (W - 3 * g)) / (spawnX() - endX(n))); n.born = game.elapsed; notes.push(n); }
   } else if (spawnT <= 0 && roomToSpawn()) { const n = makeNote(); n.born = game.elapsed || 0; notes.push(n); spawnT = I; }
-  for (const n of notes) { n.u += dt / T; n.flash = Math.max(0, n.flash - dt); n.jit = Math.max(0, n.jit - dt); }
+  for (const n of notes) {
+    if (n.kind === 'chd' && game.running) {
+      const a = chdAnchorU(n);
+      n.u = Math.min(a, n.u + dt / 1.2);                                     // sail in, then ride at anchor
+      if (n.u >= a - 1e-3 && chdDims() && n.t0) n.tl -= dt;
+    } else n.u += dt / T;
+    n.flash = Math.max(0, n.flash - dt); n.jit = Math.max(0, n.jit - dt); }
   if (game.running) {
+    if (notes.length && notes[0].kind === 'chd' && notes[0].t0 && notes[0].tl <= 0) { const n = notes.shift(); wreck(n); if (!game.running) return; }
     while (notes.length && notes[0].u >= 1) { const n = notes.shift(); wreck(n); if (!game.running) return; }
   } else {
     // attract mode: the keeper guides boats in on their own
@@ -2969,7 +2986,7 @@ function drawBeam() {
   const far = 1.25;                                              // carry the beam a little past its target
   const ex = L.x + dx * far, ey = L.y + dy * far;
   const grd = ctx.createLinearGradient(L.x, L.y, ex, ey);
-  const a = (game.running ? .2 + beam.glow * .35 : .13) * C.beamA;
+  const a = (game.running ? .2 + beam.glow * .35 : .13) * C.beamA * (.15 + .85 * chdLeft());
   grd.addColorStop(0, `rgba(${C.beam},${a + .15})`);
   grd.addColorStop(.8, `rgba(${C.beam},${a * .6})`);
   grd.addColorStop(1, `rgba(${C.beam},0)`);
@@ -3154,7 +3171,8 @@ function drawLighthouse() {
   }
   // gallery, lantern room, roof
   ctx.fillStyle = C.iron; ctx.fillRect(L.x - .8 * g, top - .2 * g, 1.6 * g, .25 * g);
-  const lit = game.running && settings.mode === 'arcade' ? .35 + .65 * game.lamps / 6 : 1;
+  const left = chdLeft(), warn = left < .25 && !reduceMotion ? .75 + .25 * Math.sin(clock * 14) : 1;
+  const lit = (game.running && settings.mode === 'arcade' ? .35 + .65 * game.lamps / 6 : 1) * (.12 + .88 * left) * warn;
   ctx.globalAlpha = lampFlicker > 0 && !reduceMotion ? lit * (.4 + .6 * Math.abs(Math.sin(lampFlicker * 30))) : lit;
   ctx.fillStyle = C.light; ctx.shadowColor = C.light; ctx.shadowBlur = (18 + beam.glow * 20) * lit;
   ctx.fillRect(L.x - .4 * g, L.y - .35 * g, .8 * g, .75 * g); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
@@ -3537,10 +3555,11 @@ function showHowTo(then) {
     : `Name its note: ${tap.toLowerCase()} the letter on the pad${touchy() ? '' : ', or type it (<b style="white-space:nowrap">A–G</b>)'}.`;
   const last = settings.mode === 'sprint' ? 'You have <b>60 seconds</b>. Faster answers score more.'
     : settings.mode === 'practice' ? '<b>Practice</b> is calm water: no lanterns to lose.' + (touchy() ? '' : ' Press <b>Esc</b> to stop.')
+    : isChd() ? 'Every <b>8 chords</b> home starts a new level with less time. If the lamp goes dark, a lantern goes out.'
     : 'Every <b>8 boats</b> home starts a faster level. A boat on the rocks puts out a lantern.';
   const box = document.createElement('div'); box.className = 'howto-pop'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'howto-title');
   box.innerHTML = `<div class="card"><h2 id="howto-title">How to play</h2><ol>
-    <li><i>1</i><span>Boats are sailing for the rocks. The lighthouse <b>beam</b> finds the next one.</span></li>
+    <li><i>1</i><span>${isChd() ? 'A chord boat drops anchor in the <b>beam</b>.' + (settings.mode === 'arcade' ? ' The lighthouse slowly dims: name the chord before it goes dark.' : '') : 'Boats are sailing for the rocks. The lighthouse <b>beam</b> finds the next one.'}</span></li>
     <li><i>2</i><span>${how}</span></li>
     <li><i>3</i><span>${last}</span></li></ol>
     <button class="btn big" type="button">${then ? 'Got it · light the lamp' : 'Got it'}</button></div>`;
