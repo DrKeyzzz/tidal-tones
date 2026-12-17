@@ -723,7 +723,8 @@ body[data-view="splash"] .keys button.hit::after, body[data-view="splash"] .pian
   body[data-view="splash"] .keys.ivl button:not(.acc), body[data-view="splash"] .keys.ivl .col .lab { height: 34px; font-size: 14px; }
   body[data-view="splash"] .keys.chd button, body[data-view="splash"] .keys.chd .inv-wait { height: 36px; }
   body[data-view="splash"] .keys.chd button:not(.sgn), body[data-view="splash"] .keys.chd .inv-wait { font-size: 13px; }
-  body[data-view="splash"] .piano { height: 104px; }
+  body[data-view="splash"] .piano { height: 92px; }
+  .ts-try-head .xtra { display: none; }
   .mo-card .mpanel { grid-template-columns: 1fr; }
 }
 </style>
@@ -1739,7 +1740,7 @@ function resize() {
     // start screen: the staff gives up room so the settings strip and the Try it pad fit too (no page scrolling at 1366x768 or on a phone)
     const top = stage.getBoundingClientRect().top + scrollY, below = $('settings').offsetHeight + $('pad').offsetHeight + 2 * parseFloat(getComputedStyle($('settings').parentNode).rowGap || 12) + 12;
     const foot = document.querySelector('.mtgfb-foot'), fh = foot ? foot.offsetHeight : 0;   // keep the Feedback footer on screen too when there's room
-    let room = innerHeight - top - below; if (room - fh >= 180) room -= fh;
+    let room = innerHeight - top - below; if (room - fh >= (innerWidth > 600 ? 160 : 180)) room -= fh;   // phones keep a taller sea and scroll to the footer
     fit = Math.max(150, Math.min(Math.max((grand() ? 25 : 15) * g, 250), room));
     g = Math.max(6.4, Math.min(g, fit / (grand() ? 25 : 15)));
   } else if (isChd()) {
@@ -3982,8 +3983,8 @@ function syncQuick() {
   $(lv === 'newbie' ? 'nb-on' : 'nb-off').checked = true;
   $('ts-try-lab').innerHTML = isIvl() ? '<b>Try it:</b> tap an interval to hear it'
     : isChd() ? '<b>Try it:</b> tap a chord to hear it'
-    : card === 'midi' ? (ready ? '<b>Try it:</b> play your keyboard (or tap a key here)' : '<b>Try it:</b> tap a key · plug in your keyboard to play along')
-    : card === 'piano' ? `<b>Try it:</b> tap a key to hear it · ${settings.answer === 'exact' ? 'exact key only' : 'any octave counts'}`
+    : card === 'midi' ? (ready ? '<b>Try it:</b> play your keyboard<span class="xtra"> (or tap a key here)</span>' : '<b>Try it:</b> tap a key<span class="xtra"> · plug in your keyboard to play along</span>')
+    : card === 'piano' ? `<b>Try it:</b> tap a key<span class="xtra"> to hear it</span> · ${settings.answer === 'exact' ? 'exact key only' : 'any octave counts'}`
     : '<b>Try it:</b> tap a letter to hear it';
   // the summary on the sea: difficulty · game · mode, plus anything else that changes the game
   const bits = [GAME_TITLE[settings.game], MODE_TITLE2[settings.mode]];
