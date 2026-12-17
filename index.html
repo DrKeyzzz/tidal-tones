@@ -415,6 +415,8 @@ html[data-skin="day"] .pause-btn { box-shadow: 0 4px 12px -6px var(--shadow); }
 .keys.chd button.reveal:disabled { opacity: .8; }
 .keys.chd .inv-wait { flex: 1 1 0; height: 44px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--rope); border-radius: 10px; color: var(--mist); opacity: .7; font: 600 14px var(--f-ui); }
 .keys.chd .fig { display: inline-flex; flex-direction: column; font: 700 15px/1.02 var(--f-ui); }
+.keys.chd .figr { display: inline-flex; flex-direction: row; align-items: center; gap: 3px; font-weight: 700; }
+.keys.chd .figp { font-weight: 400; opacity: .75; font-size: 20px; }
 @media (max-width: 600px) { .keys.chd { gap: 5px; } .keys.chd .row { grid-template-columns: 1fr; } .keys.chd .row > b { display: none; }
   .keys.chd .cells, .keys.chd .grp { gap: 3px; } .keys.chd .grp + .grp { margin-left: 4px; padding-left: 5px; }
   .keys.chd button, .keys.chd .inv-wait { height: 40px; font-size: 14px; } .keys.chd button.sgn { flex-basis: 32px; font-size: 20px; }
@@ -1989,7 +1991,7 @@ function makeInterval() {
 const CHD_Q = { M: { n: 'Major', s: [4, 7], l: 'major' }, m: { n: 'minor', s: [3, 7], l: 'minor' }, d: { n: 'dim', s: [3, 6], l: 'diminished' }, A: { n: 'aug', s: [4, 8], l: 'augmented' },
   M7: { n: 'Maj7', s: [4, 7, 11], l: 'major 7th' }, D7: { n: '7', s: [4, 7, 10], l: 'dominant 7th' }, m7: { n: 'm7', s: [3, 7, 10], l: 'minor 7th' }, h7: { n: 'ø7', s: [3, 6, 10], l: 'half-diminished 7th' }, o7: { n: '°7', s: [3, 6, 9], l: 'diminished 7th' } };
 const CHD_TRI = ['M', 'm', 'd', 'A'], CHD_SEV = ['M7', 'D7', 'm7', 'h7', 'o7'];
-const CHD_INV = { 3: { words: ['Root', '1st', '2nd'], figs: ['5/3', '6', '6/4'] }, 4: { words: ['Root', '1st', '2nd', '3rd'], figs: ['7', '6/5', '4/3', '4/2'] } };
+const CHD_INV = { 3: { words: ['Root', '1st', '2nd'], figs: ['Root (5/3)', '6', '6/4'] }, 4: { words: ['Root', '1st', '2nd', '3rd'], figs: ['7', '6/5', '4/3', '4/2'] } };
 const CHD_STAGES = {
   1: { keys: k => k.sig === 0, q: ['M', 'm'], sev: 0, inv: false, sub: 'Major and minor in C' },
   2: { keys: k => Math.abs(k.sig) <= 1, q: CHD_TRI, sev: 0, inv: false, sub: 'Adds diminished and augmented' },
@@ -2126,6 +2128,8 @@ function chdKbd(tones, inv, key) {
   return [['bass', B, bassT], ...pm.map((t, i) => ['treble', ds[i], t])];
 }
 const chdTop = n => n.tones.reduce((m, t) => Math.min(m, yOf(t.st, t.p)), Infinity) - (n.satb ? 3 * g : 0);
+// stacked figures; root-position triads read "Root (5/3)" because 5/3 is rarely written (David 2026-12-17)
+const figHtml = w => { const m = /^Root \((.*)\)$/.exec(w), f = x => `<span class="fig">${x.split('/').map(y => `<span>${y}</span>`).join('')}</span>`; return m ? `<span class="figr">Root <span class="figp">(</span>${f(m[1])}<span class="figp">)</span></span>` : f(w); };
 const chdInvText = (n, inv = n.inv) => settings.chInv === 'figs' ? CHD_INV[n.size].figs[inv] : (inv ? CHD_INV[n.size].words[inv] + ' inv.' : 'root pos.');
 const chdSay = n => chdRootName(n.root) + ' ' + CHD_Q[n.q].l + (chdAsksInv() ? ' · ' + chdInvText(n) : '');
 /* Chords don't sail for the rocks (David, approved picks 2026-12-15): one boat sails in, drops anchor and waits as long as it takes.
@@ -2293,7 +2297,7 @@ function buildChdPad() {
     if (!P.q && !rv && S.q.some(q => CHD_SEV.includes(q))) { const w = document.createElement('span'); w.className = 'inv-wait'; w.textContent = 'Pick a quality first'; r.appendChild(w); return; }
     if (k._reveal && k._reveal.size !== size) k._reveal = null;
     (settings.chInv === 'figs' ? CHD_INV[size].figs : CHD_INV[size].words).forEach((w, i) => {
-      const b = btn(r, settings.chInv === 'figs' ? `<span class="fig">${w.split('/').map(x => `<span>${x}</span>`).join('')}</span>` : w, P.inv === i, () => { const c = chdCur(); if (c.q == null) return; c.inv = i; chdTry(); });
+      const b = btn(r, settings.chInv === 'figs' ? figHtml(w) : w, P.inv === i, () => { const c = chdCur(); if (c.q == null) return; c.inv = i; chdTry(); });
       if (k._reveal && k._reveal.inv === i) b.classList.add('reveal');
       b.disabled = P.q == null; b.setAttribute('aria-label', CHD_INV[size].words[i] === 'Root' ? 'Root position' : CHD_INV[size].words[i] + ' inversion');
     });
@@ -3932,7 +3936,7 @@ $('key-presets').addEventListener('click', e => {
 function renderChdPick() {
   const box = $('chq'); if (!box) return;
   box.innerHTML = [CHD_TRI, CHD_SEV].map(r => `<div class="chqrow">${r.map(q => `<button type="button" class="kc" data-q="${q}" aria-pressed="${settings.chQ.includes(q)}">${CHD_WORD[q]}</button>`).join('')}</div>`).join('');
-  $('chinvs').innerHTML = ['Root', '1st', '2nd', '3rd'].map((w, i) => `<button type="button" class="kc" data-i="${i}" aria-pressed="${settings.chInvs.includes(i)}">${w}<small>${['5/3 · 7', '6 · 6/5', '6/4 · 4/3', '4/2'][i]}</small></button>`).join('');
+  $('chinvs').innerHTML = ['Root', '1st', '2nd', '3rd'].map((w, i) => `<button type="button" class="kc" data-i="${i}" aria-pressed="${settings.chInvs.includes(i)}">${w}<small>${['(5/3) · 7', '6 · 6/5', '6/4 · 4/3', '4/2'][i]}</small></button>`).join('');
   const chip = k => `<button type="button" class="kc" data-k="${k.id}" aria-pressed="${settings.chKeys.includes(k.id)}" aria-label="${keyName(k.id)} major">${keyName(k.id)}${miniSig(k)}</button>`;
   $('chkeychips').innerHTML = `<div class="keyrow">${MAJOR.slice(0, 7).map(chip).join('')}</div><div class="keymid">${chip(KEY_BY_ID.C)}</div><div class="keyrow">${MAJOR.slice(8).map(chip).join('')}</div>`;
   const S = chdSet(), lv = settings.chd[0].toUpperCase() + settings.chd.slice(1);
