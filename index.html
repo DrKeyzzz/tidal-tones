@@ -649,7 +649,8 @@ body[data-view="splash"] .keys.ivl button:not(.acc), body[data-view="splash"] .k
 body[data-view="splash"] .keys.ivl.hard .col { gap: 3px; }
 body[data-view="splash"] .keys.ivl.hard button.acc, body[data-view="splash"] .keys.ivl.hard .col .gap { height: 28px; }
 body[data-view="splash"] .keys.ivl.hard button:not(.acc), body[data-view="splash"] .keys.ivl.hard .col .lab { height: 34px; }
-body[data-view="splash"] .keys.chd button, body[data-view="splash"] .keys.chd .inv-wait { height: 42px; font-size: 17px; }
+body[data-view="splash"] .keys.chd button, body[data-view="splash"] .keys.chd .inv-wait { height: 38px; }
+body[data-view="splash"] .keys.chd button:not(.sgn), body[data-view="splash"] .keys.chd .inv-wait { font-size: 17px; }
 body[data-view="splash"] .keys.chd .row.q .grp.sg { display: none; }     /* no Hint or Hear-again on the start screen */
 body[data-view="splash"] .piano { height: 118px; }
 body[data-view="splash"] .keys button.hit::after, body[data-view="splash"] .piano .hit::after { content: none; }
@@ -715,7 +716,8 @@ body[data-view="splash"] .keys button.hit::after, body[data-view="splash"] .pian
   body[data-view="splash"] .keys button.acc, body[data-view="splash"] .keys .col .gap { height: 26px; font-size: 13px; }
   body[data-view="splash"] .keys.ivl button.acc, body[data-view="splash"] .keys.ivl .col .gap { height: 30px; font-size: 13px; }
   body[data-view="splash"] .keys.ivl button:not(.acc), body[data-view="splash"] .keys.ivl .col .lab { height: 34px; font-size: 14px; }
-  body[data-view="splash"] .keys.chd button, body[data-view="splash"] .keys.chd .inv-wait { height: 38px; font-size: 13px; }
+  body[data-view="splash"] .keys.chd button, body[data-view="splash"] .keys.chd .inv-wait { height: 36px; }
+  body[data-view="splash"] .keys.chd button:not(.sgn), body[data-view="splash"] .keys.chd .inv-wait { font-size: 13px; }
   body[data-view="splash"] .piano { height: 104px; }
   .mo-card .mpanel { grid-template-columns: 1fr; }
 }
@@ -1732,7 +1734,7 @@ function resize() {
     const foot = document.querySelector('.mtgfb-foot'), fh = foot ? foot.offsetHeight : 0;   // keep the Feedback footer on screen too when there's room
     let room = innerHeight - top - below; if (room - fh >= 180) room -= fh;
     fit = Math.max(150, Math.min(Math.max((grand() ? 25 : 15) * g, 250), room));
-    g = Math.max(8, Math.min(g, fit / (grand() ? 25 : 15)));
+    g = Math.max(7.4, Math.min(g, fit / (grand() ? 25 : 15)));
   } else if (isChd()) {
     // Chords: the answer pad can have three rows, so the staff gives up room to keep the whole game on screen (no scrolling)
     const rows = (settings.chAns === 'rq' ? 1 : 0) + 1 + (chdAsksInv() ? 1 : 0), padH = rows * 52 + 56;
