@@ -198,9 +198,9 @@ body[data-view="splash"] h1 { font-size: clamp(54px, 11vw, 112px); line-height: 
 body[data-view="splash"] h1::after { content: ""; display: block; width: .9em; height: 4px; margin-top: .14em; background: var(--lamp); box-shadow: 0 0 18px var(--lamp); border-radius: 2px; }
 body[data-game="intervals"] .notes-only, body[data-game="chords"] .notes-only, body:not([data-game="chords"]) .chd-only, body:not([data-game="intervals"]) .ivl-only, body:not([data-view="splash"]) .splash-only, body:not([data-view="game"]) .game-only, body:not([data-view="board"]) .board-only, body[data-view="board"] .stage, body:not([data-view="teacher"]) .teacher-only, body[data-view="teacher"] .stage, body[data-view="game"] #teacher-btn { display: none !important; }
 
-/* ---------- start screen: the big button sits on the sea, three dropdowns below it, everything else in "More options" ---------- */
+/* ---------- start screen: the big button sits on the sea; the strip below it (Answer with, Clef, Game, Difficulty, Mode, Try it) is styled further down ---------- */
 .setup { display: flex; flex-direction: column; gap: 14px; }
-.src { display: none !important; }                             /* the original radios stay as the source of truth; the dropdowns drive them */
+.src { display: none !important; }                             /* the original radios stay as the source of truth; the start-screen pills and cards drive them */
 .play-cta { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 12px 16px; text-align: center; background: radial-gradient(60% 75% at 55% 50%, color-mix(in srgb, var(--deep) 30%, transparent), color-mix(in srgb, var(--deep) 78%, transparent)); }
 .stage:has(.overlay:not([hidden])) .play-cta { display: none; }
 .play-title { font-family: var(--f-display); font-weight: var(--dw); font-size: clamp(24px, 4vw, 38px); line-height: 1; margin: 0; color: var(--moon); text-shadow: 0 2px 18px var(--deep); }
@@ -216,26 +216,6 @@ body[data-game="intervals"] .notes-only, body[data-game="chords"] .notes-only, b
 .play-hint .best-note b { color: var(--lamp); }
 @media (hover: none) and (pointer: coarse) { .kbd-hint, .ov-keys { display: none; } }     /* phones and tablets: no keyboard to press */
 .linkish { font: 600 13px var(--f-ui); color: var(--lamp); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
-.quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 10px 12px; align-items: end; }
-@media (max-width: 760px) { .quick { grid-template-columns: repeat(2, minmax(0, 1fr)); } .quick .more-btn { grid-column: 2; } .quick .dd:nth-of-type(2) .dd-menu { left: auto; right: 0; } }
-.dd { position: relative; display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-.dd > span { font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--lamp); }
-.dd .sel { width: 100%; text-align: left; font: 600 17px var(--f-ui); color: var(--moon); background: var(--deep); border: 1px solid var(--rope); border-radius: 12px; padding: 12px 36px 9px 14px; cursor: pointer; position: relative; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.dd .sel::after { content: ""; position: absolute; right: 15px; top: 50%; width: 7px; height: 7px; border: solid var(--mist); border-width: 0 2px 2px 0; transform: translateY(-75%) rotate(45deg); }
-.dd .sel:hover, .dd .sel[aria-expanded="true"] { border-color: var(--lamp); }
-.dd-menu { position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; min-width: 100%; width: max-content; max-width: min(340px, 92vw); background: var(--tide); border: 1px solid var(--lamp); border-radius: 14px; padding: 6px; box-shadow: 0 18px 40px -10px var(--shadow); display: flex; flex-direction: column; gap: 2px; }
-.dd-menu [role="option"] { cursor: pointer; padding: 9px 12px 7px; border-radius: 10px; display: flex; flex-direction: column; gap: 1px; text-align: left; font: inherit; color: var(--moon); background: none; border: 0; }
-.dd-menu [role="option"]:hover, .dd-menu [role="option"]:focus-visible { background: var(--tide-2); outline: none; box-shadow: inset 0 0 0 1px var(--rope); }
-.dd-menu b { font-size: 16px; font-weight: 700; }
-.dd-menu small { color: var(--mist); font-size: 13px; line-height: 1.3; }
-.dd-menu [aria-selected="true"] b { color: var(--lamp); }
-.dd-menu [aria-selected="true"] b::before { content: "✓ "; }
-.more-btn { font: 600 13px var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--mist); background: none; border: 1px solid var(--rope); border-radius: 12px; padding: 14px 16px 11px; cursor: pointer; white-space: nowrap; }
-.more-btn:hover, .more-btn[aria-expanded="true"] { color: var(--moon); border-color: var(--mist); }
-.more { border: 1px solid var(--rope); border-radius: 12px; background: var(--deep); overflow: hidden; }
-.mtabs { display: flex; flex-wrap: wrap; gap: 2px; border-bottom: 1px solid var(--rope); padding: 4px 8px 0; }
-.mtabs button { font: 700 12px var(--f-ui); letter-spacing: .14em; text-transform: uppercase; color: var(--mist); background: none; border: 0; border-bottom: 2px solid transparent; padding: 11px 12px 8px; cursor: pointer; }
-.mtabs button[aria-selected="true"] { color: var(--moon); border-color: var(--lamp); }
 .mpanel { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px 28px; padding: 16px; }
 .mpanel .wide { grid-column: 1 / -1; }
 .custom-note { font-size: 13px; color: var(--mist); margin: 0; }
@@ -263,8 +243,6 @@ body[data-game="intervals"] .notes-only, body[data-game="chords"] .notes-only, b
 #midi-btn[data-state="blocked"] i, #midi-btn[data-state="unsupported"] i { background: var(--flare); }
 #midi-btn.ping i { animation: ping .25s ease; }
 @keyframes ping { 50% { transform: scale(1.9); } }
-.midi-note { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--mist); }
-.midi-note b { color: var(--moon); }
 body[data-view="game"] #board-btn { display: none; }
 
 .board { display: flex; flex-direction: column; gap: 18px; }
@@ -599,6 +577,148 @@ html[data-skin="day"] .icon-pick button .ic-svg { color: var(--moon); }
 .mtg-msgn{display:inline-block;min-width:18px;margin-left:6px;padding:1px 5px 0;border-radius:999px;background:#c0392b;color:#fff;font:700 11px/1.4 system-ui,sans-serif;letter-spacing:0;text-align:center;vertical-align:middle}
 #title[role="link"] { cursor: pointer; }
 body[data-view="splash"] #title[role="link"] { cursor: default; }
+/* ---------- start screen strip (redesign 2026-12-16; matches docs/start-redesign-preview.html) ---------- */
+body[data-view="splash"] .wrap { padding-block: 14px 10px; gap: 12px; }
+body[data-view="splash"] h1 { font-size: clamp(44px, 6.4vw, 80px); line-height: .9; }
+body[data-view="splash"] #midi-btn, #midi-btn[data-state="off"], body[data-view="splash"] .instr-game { display: none; }
+.top-actions .ico { letter-spacing: 0; }
+body[data-view="splash"] .mtgfb-foot { padding: 4px 12px 8px; }   /* the shared Feedback footer, a little tighter so the start screen fits */
+@media (min-width: 601px) { body[data-view="splash"] .top-actions { max-width: 560px; } }
+.ts-strip { display: flex; flex-direction: column; gap: 12px; }
+.ts-row { display: flex; gap: 12px 22px; align-items: flex-end; min-width: 0; }
+.ts-grp { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.ts-lab { font-size: 11.5px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--lamp); white-space: nowrap; }
+.ts-lab i { font-style: normal; color: var(--mist); letter-spacing: .06em; text-transform: none; font-weight: 600; }
+.ts-grow { flex: 1 1 0; }
+#ts-row2 > .ts-grp { flex: none; }
+@media (min-width: 601px) { #ts-row2 { gap: 12px 16px; } }
+.ts-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.ts-card { position: relative; display: grid; grid-template-columns: 42px minmax(0, 1fr); grid-template-rows: auto auto; align-items: center; column-gap: 10px; height: 62px; padding: 7px 12px 7px 10px; border: 1px solid var(--rope); border-radius: 12px; background: var(--deep); color: var(--moon); text-align: left; cursor: pointer; font: inherit; user-select: none; -webkit-user-select: none; }
+.ts-card:hover { border-color: var(--mist); }
+.ts-card .ic { grid-row: 1 / 3; width: 42px; height: 34px; display: grid; place-items: center; color: var(--mist); }
+.ts-card .ic svg { width: 42px; height: 30px; }
+.ts-card b { font: 700 16px/1.1 var(--f-ui); align-self: end; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts-card small { font-size: 12.5px; line-height: 1.2; color: var(--mist); align-self: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts-card[aria-pressed="true"] { border-color: var(--lamp); background: color-mix(in srgb, var(--lamp) 9%, var(--deep)); box-shadow: inset 0 0 0 1px var(--lamp); }
+.ts-card[aria-pressed="true"] .ic { color: var(--lamp); }
+.ts-card[aria-pressed="true"]::after { content: "✓"; position: absolute; top: 5px; right: 8px; font: 700 12px var(--f-ui); color: var(--lamp); }
+.ts-card.midi .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--rope); margin-right: 5px; vertical-align: 1px; box-shadow: none; }
+.ts-card.midi.ready small { color: var(--safe); }
+.ts-card.midi.ready .dot { background: var(--safe); }
+.ts-card.midi.ready:not([aria-pressed="true"]) { border-color: color-mix(in srgb, var(--safe) 60%, var(--rope)); }
+.ts-card.midi.ready .ic { color: var(--safe); }
+.ts-card.midi.glow { animation: midiGlow 1.2s ease 2; }
+@keyframes midiGlow { 50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--safe) 40%, transparent), 0 0 24px var(--safe); } }
+.ts-card.tight { height: 50px; grid-template-columns: minmax(0, 1fr); padding: 6px 18px 6px 10px; min-width: 88px; }
+.ts-card.tight b { font-size: 15px; }
+#ts-nameby .ts-cards, #ts-inv .ts-cards { grid-auto-columns: auto; }
+#ts-nameby, #ts-inv { flex: none; }
+/* the small Any octave / Exact key switch (inside the Piano card on laptops, under the tiles on phones) */
+.ts-oct { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--rope); border-radius: 999px; background: var(--tide); align-self: start; width: fit-content; }
+.ts-oct button { font: 600 11.5px var(--f-ui); color: var(--mist); background: none; border: 0; border-radius: 999px; padding: 3px 9px 2px; cursor: pointer; white-space: nowrap; }
+.ts-oct button[aria-pressed="true"] { background: var(--moon); color: var(--deep); }
+.ts-card .ts-oct { margin-top: 1px; }
+.ts-card .ts-oct button { font-size: 11px; padding: 3px 7px 2px; }
+.ts-oct-row { display: none; }
+.ts-lab-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.ts-vpick { display: inline-flex; align-items: center; gap: 6px; letter-spacing: 0; text-transform: none; margin: -4px 0 -3px; }
+.ts-vpick .ts-oct button { font-size: 12px; padding: 3px 9px 2px; }
+@media (min-width: 601px) { #ts-voice { display: none; } }
+.ts-seg { display: flex; flex-wrap: nowrap; gap: 2px; padding: 3px; border: 1px solid var(--rope); border-radius: 999px; background: var(--deep); width: fit-content; }
+.ts-seg button { font: 600 14px var(--f-ui); color: var(--mist); background: none; border: 0; border-radius: 999px; padding: 7px 12px 6px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.ts-seg button:hover { color: var(--moon); background: var(--tide-2); }
+.ts-seg button[aria-pressed="true"] { background: var(--lamp); color: var(--deep); }
+.ts-seg .g { font: 22px/1 var(--f-music); display: inline-block; height: 20px; margin: -4px 0 -2px; }
+.ts-seg .g.gr { font-size: 15px; letter-spacing: -2px; }
+.more-btn { font: 600 13px var(--f-ui); letter-spacing: .1em; text-transform: uppercase; color: var(--mist); background: none; border: 1px solid var(--rope); border-radius: 999px; padding: 10px 16px 9px; cursor: pointer; white-space: nowrap; margin-left: auto; }
+.more-btn:hover, .more-btn[aria-expanded="true"] { color: var(--moon); border-color: var(--mist); }
+.more-btn.ts-inline { display: none; }
+.ts-ivl-note { font-size: 14px; color: var(--mist); padding-bottom: 6px; }
+.ts-ivl-note b { color: var(--moon); }
+.ts-strip .custom-note { margin: -4px 0 -2px; }
+.ts-try-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: -7px; }
+.ts-try-head .ts-lab { color: var(--mist); min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ts-try-head .ts-lab b { color: var(--lamp); }
+/* Try it: the real answer pad, a little smaller, on the start screen (a tap plays its note and lights it on the staff) */
+body:not([data-view="splash"]):not([data-view="game"]) #pad { display: none; }
+body[data-view="splash"] .pad { gap: 5px; }
+body[data-view="splash"] .keys button { height: 56px; font-size: 24px; }
+body[data-view="splash"] .keys button.acc, body[data-view="splash"] .keys .col .gap { height: 28px; font-size: 14px; }
+body[data-view="splash"] .keys.ivl button.acc, body[data-view="splash"] .keys.ivl .col .gap { height: 34px; font-size: 16px; }
+body[data-view="splash"] .keys.ivl button:not(.acc), body[data-view="splash"] .keys.ivl .col .lab { height: 40px; font-size: 18px; }
+body[data-view="splash"] .keys.ivl.hard .col { gap: 3px; }
+body[data-view="splash"] .keys.ivl.hard button.acc, body[data-view="splash"] .keys.ivl.hard .col .gap { height: 28px; }
+body[data-view="splash"] .keys.ivl.hard button:not(.acc), body[data-view="splash"] .keys.ivl.hard .col .lab { height: 34px; }
+body[data-view="splash"] .keys.chd button, body[data-view="splash"] .keys.chd .inv-wait { height: 42px; font-size: 17px; }
+body[data-view="splash"] .keys.chd .row.q .grp.sg { display: none; }     /* no Hint or Hear-again on the start screen */
+body[data-view="splash"] .piano { height: 118px; }
+body[data-view="splash"] .keys button.hit::after, body[data-view="splash"] .piano .hit::after { content: none; }
+/* More options: a small sheet over the page */
+.mo-pop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 14px; background: color-mix(in srgb, var(--deep) 78%, transparent); }
+.mo-card { width: min(660px, 100%); max-height: calc(100dvh - 28px); overflow: auto; overscroll-behavior: contain; background: var(--tide); border: 1px solid var(--rope); border-radius: 16px; padding: 16px 18px 14px; box-shadow: 0 24px 60px -24px var(--shadow); display: flex; flex-direction: column; gap: 14px; }
+.mo-card h2 { margin: 0; font: var(--dw) 24px/1 var(--f-display); }
+.mo-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mo-x { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 1px solid var(--rope); background: var(--deep); color: var(--moon); font-size: 18px; cursor: pointer; }
+.mo-card .mpanel { padding: 0; gap: 14px 22px; }
+.mo-card .mpanel + .mpanel:not([hidden]) { border-top: 1px solid var(--rope); padding-top: 14px; }
+.mo-card .seg label { white-space: normal; }
+.mo-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-top: 1px solid var(--rope); padding-top: 12px; font-size: 13px; color: var(--mist); }
+.mo-foot b { color: var(--safe); }
+/* a short toast for start-screen news (keyboard found, plug one in) */
+.ts-toast { position: fixed; left: 12px; right: 12px; margin: 0 auto; width: fit-content; bottom: 18px; z-index: 80; transform: translateY(20px); opacity: 0; pointer-events: none; max-width: min(520px, calc(100vw - 24px)); background: var(--tide-2); color: var(--moon); border: 1px solid var(--lamp); border-radius: 14px; padding: 10px 16px; font-size: 15px; font-weight: 600; box-shadow: 0 16px 40px -12px var(--shadow); transition: opacity .2s, transform .2s; text-align: center; }
+.ts-toast.on { opacity: 1; transform: none; }
+.ts-toast b { color: var(--lamp); }
+/* phones (pick 8): cards become 3 small tiles, pills wrap, top buttons become icons */
+@media (max-width: 600px) {
+  body[data-view="splash"] .wrap { padding: 10px 14px 10px; gap: 10px; }
+  body[data-view="splash"] header.top { gap: 8px 10px; }
+  body[data-view="splash"] h1 { font-size: 46px; }
+  body[data-view="splash"] .eyebrow { font-size: 11px; }
+  body[data-view="splash"] .top-actions { flex: 0 0 100%; justify-content: flex-start; flex-wrap: nowrap; gap: 6px; margin-left: 0; }
+  .top-actions .txt, .top-actions .wide-only { display: none; }
+  .top-actions .iconbtn { padding: 6px 10px 5px; }
+  .iconbtn.who { min-width: 0; flex: 0 1 auto; }
+  body[data-view="splash"] .play-cta { gap: 6px; }
+  body[data-view="splash"] .play-title { font-size: 24px; }
+  body[data-view="splash"] .btn.play-big { font-size: 17px; padding: 12px 28px 10px; }
+  body[data-view="splash"] .play-sum { font-size: 13px; padding: 4px 12px 3px; }
+  .ts-strip { gap: 9px; }
+  .ts-row { flex-direction: column; align-items: stretch; gap: 9px; }
+  .ts-grp { gap: 4px; }
+  .ts-lab { font-size: 10.5px; }
+  .ts-card { height: 56px; grid-template-columns: 1fr; grid-template-rows: 28px auto; justify-items: center; text-align: center; padding: 5px 4px; row-gap: 1px; }
+  .ts-card .ic { grid-row: auto; width: 36px; height: 26px; }
+  .ts-card .ic svg { width: 36px; height: 24px; }
+  .ts-card b { font-size: 13px; align-self: start; max-width: 100%; }
+  .ts-card small, .ts-card .ts-oct { display: none; }
+  .ts-card[aria-pressed="true"]::after { top: 3px; right: 6px; }
+  #ts-nameby .ts-cards, #ts-inv .ts-cards { grid-auto-columns: minmax(0, 1fr); }
+  .ts-card.tight { height: 40px; grid-template-rows: auto; padding: 4px; min-width: 0; align-content: center; }
+  .ts-card.tight b { align-self: center; font-size: 13px; }
+  .ts-card.tight::after { display: none; }
+  .ts-oct-row:not([hidden]) { display: flex; justify-content: center; }
+  .ts-vpick { display: none; }
+  .ts-oct-row .ts-oct button { font-size: 12.5px; padding: 4px 12px 3px; }
+  .ts-grp.ts-inl { flex-direction: row; align-items: center; gap: 8px; }
+  .ts-grp.ts-inl > .ts-lab { flex: 0 0 66px; white-space: normal; line-height: 1.15; }
+  .ts-grp.ts-inl > .ts-seg, .ts-grp.ts-inl > .ts-cards { flex: 1 1 0; }
+  .ts-seg { width: auto; border-radius: 16px; flex-wrap: wrap; }
+  #ts-row2 > .ts-grp { flex: initial; }
+  .ts-seg button { flex: 1 1 auto; justify-content: center; font-size: 13px; padding: 6px 8px 5px; }
+  .ts-seg .g { font-size: 19px; height: 17px; }
+  #ts-row2 > .more-btn { display: none; }
+  .more-btn.ts-inline { display: inline-block; margin-left: auto; padding: 5px 11px 4px; font-size: 11px; }
+  .ts-ivl-note { padding-bottom: 0; font-size: 13px; }
+  .ts-try-head { margin-bottom: -5px; }
+  body[data-view="splash"] .keys { gap: 4px; }
+  body[data-view="splash"] .keys button { height: 48px; font-size: 21px; }
+  body[data-view="splash"] .keys button.acc, body[data-view="splash"] .keys .col .gap { height: 26px; font-size: 13px; }
+  body[data-view="splash"] .keys.ivl button.acc, body[data-view="splash"] .keys.ivl .col .gap { height: 30px; font-size: 13px; }
+  body[data-view="splash"] .keys.ivl button:not(.acc), body[data-view="splash"] .keys.ivl .col .lab { height: 34px; font-size: 14px; }
+  body[data-view="splash"] .keys.chd button, body[data-view="splash"] .keys.chd .inv-wait { height: 38px; font-size: 13px; }
+  body[data-view="splash"] .piano { height: 104px; }
+  .mo-card .mpanel { grid-template-columns: 1fr; }
+}
 </style>
 <style>
 /* Music Theory Games home link: the same in every game, on its own row at the top left of the header */
@@ -802,7 +922,7 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
   <header class="top">
     <div class="mtg-home"><a href="https://drkeyzzz.github.io/" title="Music Theory Academy home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>Music Theory Academy</a><a href="https://drkeyzzz.github.io/report/" title="See your report and ✏️ edit your avatar: what you're doing well, what to practice next, and the Locker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><span class="mtg-rl">My Report<span class="mtg-amp"> &amp; Avatar</span></span></a></div>
     <div class="brand">
-      <div class="eyebrow"><span class="notes-only">A note-reading game</span><span class="ivl-only">An interval game</span></div>
+      <div class="eyebrow"><span class="notes-only">A note-reading game</span><span class="ivl-only">An interval game</span><span class="chd-only">A chord game</span></div>
       <h1 id="title" role="link" tabindex="0" title="Back to the start">Tidal Tones</h1>
     </div>
     <div class="hud game-only">
@@ -814,7 +934,7 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
     </div>
     <div class="top-actions">
       <div class="skin-menu">
-        <button class="iconbtn" id="skin-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="skin-pop">🎨 Skins</button>
+        <button class="iconbtn" id="skin-btn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="skin-pop" aria-label="Skins"><span class="ico">🎨</span><span class="txt"> Skins</span></button>
         <div class="skin-pop" id="skin-pop" role="dialog" aria-label="Skins" hidden>
           <div class="skin-pick" id="skin-pick" role="group" aria-label="Skins">
             <button type="button" data-look="clean" aria-pressed="false"><span class="sw" aria-hidden="true" style="--a:#172c45;--s:#0c1b2c;--b:#ffcc66;--c:#f1f5f9"></span><b>Clean</b><small>Calm night harbor</small></button>
@@ -825,11 +945,11 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
         </div>
       </div>
       <button class="iconbtn who" id="who-btn" type="button">👤 Sign in</button>
-      <button class="iconbtn" id="midi-btn" type="button" data-state="off" aria-describedby="midi-note"><i></i><span id="midi-label">MIDI keyboard</span></button>
-      <button class="iconbtn" id="board-btn" type="button">Leaderboard</button>
+      <button class="iconbtn" id="midi-btn" type="button" data-state="off"><i></i><span id="midi-label">MIDI keyboard</span></button>
+      <button class="iconbtn" id="board-btn" type="button" aria-label="Leaderboard"><span class="ico">🏆</span><span class="txt"> Leaderboard</span></button>
       <label class="iconbtn instr-game" title="Change the instrument the notes play on">🎵 <select id="instr-game" aria-label="Instrument"></select></label>
-      <button class="iconbtn" id="sound-btn" type="button" aria-pressed="true">Sound on</button>
-      <button class="iconbtn" id="teacher-btn" type="button">Teacher Dashboard</button>
+      <button class="iconbtn" id="sound-btn" type="button" aria-pressed="true" aria-label="Sound"><span class="ico">🔊</span><span class="txt"> Sound on</span></button>
+      <button class="iconbtn wide-only" id="teacher-btn" type="button">Teacher Dashboard</button>
     </div>
   </header>
 
@@ -858,14 +978,90 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
 
   <form class="setup splash-only" id="settings" onsubmit="return false">
     <div class="assign" id="assign-banner" hidden></div>
-    <div class="quick" id="quick">
-      <div class="dd" data-name="gameType"><span id="dd-gameType">Game</span></div>
-      <div class="dd" data-name="level"><span id="dd-level">Difficulty</span></div>
-      <div class="dd" data-name="mode"><span id="dd-mode">Mode</span></div>
-      <button type="button" class="more-btn" id="more-btn" aria-expanded="false" aria-controls="more">⚙ More options</button>
+    <!-- Start screen strip (redesign approved 2026-12-16, docs/start-redesign-spec.md): cards and pills drive the hidden radios in .src, which stay the source of truth -->
+    <div class="ts-strip" id="strip">
+      <div class="ts-row" id="ts-row1">
+        <div class="ts-grp ts-grow notes-only" id="ts-answer">
+          <span class="ts-lab">Answer with</span>
+          <div class="ts-cards" id="ts-cards">
+            <div role="button" tabindex="0" class="ts-card" data-card="names" aria-pressed="true">
+              <span class="ic"><svg viewBox="0 0 42 30" aria-hidden="true"><rect x="1" y="4" width="12" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="15" y="4" width="12" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="29" y="4" width="12" height="22" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><text x="7" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" font-family="Outfit, sans-serif">A</text><text x="21" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" font-family="Outfit, sans-serif">B</text><text x="35" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="currentColor" font-family="Outfit, sans-serif">C</text></svg></span>
+              <b>ABC Letters</b><small id="ts-names-sub">Tap the letter name</small>
+            </div>
+            <div role="button" tabindex="0" class="ts-card" data-card="piano" aria-pressed="false">
+              <span class="ic"><svg viewBox="0 0 42 30" aria-hidden="true"><rect x="1" y="3" width="40" height="24" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M9 3v24M17 3v24M25 3v24M33 3v24" stroke="currentColor" stroke-width="1.2"/><rect x="6.5" y="3" width="5" height="13" rx="1" fill="currentColor"/><rect x="14.5" y="3" width="5" height="13" rx="1" fill="currentColor"/><rect x="30.5" y="3" width="5" height="13" rx="1" fill="currentColor"/></svg></span>
+              <b>Piano</b><small id="ts-piano-sub">Tap the keys</small>
+              <span class="ts-oct" id="ts-piano-oct" hidden><button type="button" data-oct="any" aria-pressed="true">Any octave</button><button type="button" data-oct="exact" aria-pressed="false">Exact key</button></span>
+            </div>
+            <div role="button" tabindex="0" class="ts-card midi" id="ts-card-midi" data-card="midi" aria-pressed="false">
+              <span class="ic"><svg viewBox="0 0 42 30" aria-hidden="true"><rect x="1" y="9" width="34" height="17" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 17v9M15 17v9M22 17v9M29 17v9" stroke="currentColor" stroke-width="1.2"/><rect x="5" y="9" width="4" height="9" rx="1" fill="currentColor"/><rect x="12" y="9" width="4" height="9" rx="1" fill="currentColor"/><rect x="26" y="9" width="4" height="9" rx="1" fill="currentColor"/><path d="M35 14c4 0 5-3 5-6V2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="37.5" y="0" width="5" height="4" rx="1" fill="currentColor"/></svg></span>
+              <b>My keyboard</b><small id="ts-midi-sub"><i class="dot"></i>Plug in a keyboard</small>
+              <span class="ts-oct" id="ts-midi-oct" hidden><button type="button" data-oct="any" aria-pressed="true">Any octave</button><button type="button" data-oct="exact" aria-pressed="false">Exact key</button></span>
+            </div>
+          </div>
+          <div class="ts-oct-row" id="ts-oct-row" hidden><span class="ts-oct"><button type="button" data-oct="any" aria-pressed="true">Any octave</button><button type="button" data-oct="exact" aria-pressed="false">Exact key</button></span></div>
+        </div>
+        <div class="ts-grp ts-inl chd-only" id="ts-nameby">
+          <span class="ts-lab">Name by</span>
+          <div class="ts-cards">
+            <div role="button" tabindex="0" class="ts-card tight" data-k="chAns" data-v="q" aria-pressed="true"><b>Quality</b><small>Major</small></div>
+            <div role="button" tabindex="0" class="ts-card tight" data-k="chAns" data-v="rq" aria-pressed="false"><b>Root + quality</b><small>C Major</small></div>
+          </div>
+        </div>
+        <div class="ts-grp ts-inl ts-grow chd-only" id="ts-inv">
+          <span class="ts-lab">Inversions <i id="ts-inv-note"></i></span>
+          <div class="ts-cards">
+            <div role="button" tabindex="0" class="ts-card tight" data-k="chInv" data-v="words" aria-pressed="true"><b>Root · 1st · 2nd</b><small>in words</small></div>
+            <div role="button" tabindex="0" class="ts-card tight" data-k="chInv" data-v="figs" aria-pressed="false"><b>Figured bass</b><small>6 · 6/4</small></div>
+            <div role="button" tabindex="0" class="ts-card tight" data-k="chInv" data-v="off" aria-pressed="false"><b>Don't ask</b><small>chord name only</small></div>
+          </div>
+        </div>
+        <div class="ts-grp ts-grow ivl-only"><span class="ts-ivl-note">You answer on the <b>interval pad</b> below. Tap one to hear it.</span></div>
+        <div class="ts-grp ts-inl" id="ts-clef">
+          <span class="ts-lab ts-lab-row">Clef<span class="ts-vpick" id="ts-vpick" hidden><i>voicing</i><span class="ts-oct" title="Grand staff voicing"><button type="button" data-k="chVoice" data-v="satb" aria-pressed="true" title="Chorale style: soprano and alto in the treble, tenor and bass in the bass">SATB</button><button type="button" data-k="chVoice" data-v="kbd" aria-pressed="false" title="Keyboard style: the bass note alone in the bass staff, the other three close together in the treble">Keyboard style</button></span></span></span>
+          <div class="ts-seg">
+            <button type="button" data-k="clef" data-v="treble" aria-pressed="true"><span class="g">𝄞</span>Treble</button>
+            <button type="button" data-k="clef" data-v="bass" aria-pressed="false"><span class="g">𝄢</span>Bass</button>
+            <button type="button" data-k="clef" data-v="alto" aria-pressed="false"><span class="g">𝄡</span>Alto</button>
+            <button type="button" data-k="clef" data-v="grand" aria-pressed="false" id="ts-grand"><span class="g gr">𝄞𝄢</span>Grand</button>
+          </div>
+        </div>
+        <div class="ts-grp ts-inl" id="ts-voice" hidden>
+          <span class="ts-lab">Voicing</span>
+          <div class="ts-seg">
+            <button type="button" data-k="chVoice" data-v="satb" aria-pressed="true" title="Chorale style: soprano and alto in the treble, tenor and bass in the bass">SATB</button>
+            <button type="button" data-k="chVoice" data-v="kbd" aria-pressed="false" title="Keyboard style: the bass note alone in the bass staff, the other three close together in the treble">Keyboard</button>
+          </div>
+        </div>
+      </div>
+      <div class="ts-row" id="ts-row2">
+        <div class="ts-grp ts-inl"><span class="ts-lab">Game</span>
+          <div class="ts-seg">
+            <button type="button" data-k="gameType" data-v="notes" aria-pressed="true">Note reading</button>
+            <button type="button" data-k="gameType" data-v="intervals" aria-pressed="false">Intervals</button>
+            <button type="button" data-k="gameType" data-v="chords" aria-pressed="false">Chords</button>
+          </div>
+        </div>
+        <div class="ts-grp ts-inl"><span class="ts-lab">Difficulty</span>
+          <div class="ts-seg">
+            <button type="button" data-k="level" data-v="easy" aria-pressed="true">Easy</button>
+            <button type="button" data-k="level" data-v="medium" aria-pressed="false">Medium</button>
+            <button type="button" data-k="level" data-v="hard" aria-pressed="false">Hard</button>
+            <button type="button" data-k="level" data-v="expert" aria-pressed="false" class="notes-only">Expert</button>
+          </div>
+        </div>
+        <div class="ts-grp ts-inl"><span class="ts-lab">Mode</span>
+          <div class="ts-seg">
+            <button type="button" data-k="mode" data-v="arcade" aria-pressed="true">Levels</button>
+            <button type="button" data-k="mode" data-v="sprint" aria-pressed="false">Speed round</button>
+            <button type="button" data-k="mode" data-v="practice" aria-pressed="false">Practice</button>
+          </div>
+        </div>
+        <button type="button" class="more-btn" id="more-btn" data-more aria-expanded="false" aria-controls="more">⚙ More options</button>
+      </div>
+      <p class="custom-note" id="custom-note" hidden>Custom settings from More options. Pick a difficulty to reset them.</p>
+      <div class="ts-try-head"><span class="ts-lab" id="ts-try-lab"><b>Try it:</b> tap a key to hear it</span><button type="button" class="more-btn ts-inline" data-more aria-controls="more">⚙ More options</button></div>
     </div>
-    <p class="custom-note" id="custom-note" hidden>Custom settings from More options. Pick a difficulty to reset them.</p>
-    <p class="midi-note" id="midi-note" hidden>Have a MIDI keyboard? Plug it in and press <b>MIDI keyboard</b> at the top of the page.</p>
     <div class="src">
       <fieldset>
         <legend class="sr-only">Game</legend>
@@ -890,132 +1086,127 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
         </div>
         <p class="muted small" id="mode-desc"></p>
       </fieldset>
+      <fieldset>
+        <legend>Clef</legend>
+        <input type="radio" name="clef" id="clef-treble" value="treble" checked><label for="clef-treble">Treble</label>
+        <input type="radio" name="clef" id="clef-bass" value="bass"><label for="clef-bass">Bass</label>
+        <input type="radio" name="clef" id="clef-alto" value="alto"><label for="clef-alto">Alto</label>
+        <input type="radio" name="clef" id="clef-grand" value="grand"><label for="clef-grand">Grand</label>
+      </fieldset>
+      <fieldset>
+        <legend>Grand staff voicing</legend>
+        <input type="radio" name="chVoice" id="chVoice-satb" value="satb" checked><label for="chVoice-satb">SATB (chorale)</label>
+        <input type="radio" name="chVoice" id="chVoice-kbd" value="kbd"><label for="chVoice-kbd">Keyboard style</label>
+      </fieldset>
+      <fieldset>
+        <legend>Answer with</legend>
+        <input type="radio" name="answer" id="answer-names" value="names" checked><label for="answer-names">Note names</label>
+        <input type="radio" name="answer" id="answer-any" value="any"><label for="answer-any">Piano · any octave</label>
+        <input type="radio" name="answer" id="answer-exact" value="exact"><label for="answer-exact">Piano · exact key</label>
+      </fieldset>
+      <fieldset>
+        <legend>Name the chord by</legend>
+        <input type="radio" name="chAns" id="chAns-q" value="q" checked><label for="chAns-q">Quality only</label>
+        <input type="radio" name="chAns" id="chAns-rq" value="rq"><label for="chAns-rq">Root + quality</label>
+      </fieldset>
+      <fieldset>
+        <legend>Inversions</legend>
+        <input type="radio" name="chInv" id="chInv-words" value="words" checked><label for="chInv-words">Root, 1st, 2nd</label>
+        <input type="radio" name="chInv" id="chInv-figs" value="figs"><label for="chInv-figs">Figured bass</label>
+        <input type="radio" name="chInv" id="chInv-off" value="off"><label for="chInv-off">Don't ask</label>
+      </fieldset>
     </div>
-    <div class="more" id="more" hidden>
-      <div class="mtabs" role="tablist" aria-label="More options">
-        <button type="button" role="tab" data-tab="staff" id="tab-staff" aria-controls="panel-staff" aria-selected="true">Staff</button>
-        <button type="button" role="tab" data-tab="answers" id="tab-answers" aria-controls="panel-answers" aria-selected="false">Answers</button>
-        <button type="button" role="tab" data-tab="keys" id="tab-keys" aria-controls="panel-keys" aria-selected="false">Keys &amp; intervals</button>
-      </div>
-      <div class="mpanel" data-panel="staff" id="panel-staff" role="tabpanel" aria-labelledby="tab-staff">
-        <fieldset class="instr">
-          <legend><label for="instr">Instrument</label></legend>
-          <select id="instr"></select>
-        </fieldset>
-        <fieldset>
-          <legend>Clef</legend>
-          <div class="seg">
-            <input type="radio" name="clef" id="clef-treble" value="treble" checked><label for="clef-treble">Treble</label>
-            <input type="radio" name="clef" id="clef-bass" value="bass"><label for="clef-bass">Bass</label>
-            <input type="radio" name="clef" id="clef-alto" value="alto"><label for="clef-alto">Alto</label>
-            <input type="radio" name="clef" id="clef-grand" value="grand"><label for="clef-grand">Grand</label>
-          </div>
-        </fieldset>
-        <fieldset class="chd-only" id="voice-field" hidden>
-          <legend>Grand staff voicing</legend>
-          <div class="seg">
-            <input type="radio" name="chVoice" id="chVoice-satb" value="satb" checked><label for="chVoice-satb">SATB (chorale)</label>
-            <input type="radio" name="chVoice" id="chVoice-kbd" value="kbd"><label for="chVoice-kbd">Keyboard style</label>
-          </div>
-        </fieldset>
-        <fieldset class="notes-only">
-          <legend>Notes</legend>
-          <div class="seg">
-            <input type="radio" name="filter" id="filter-all" value="all" checked><label for="filter-all">Lines &amp; spaces</label>
-            <input type="radio" name="filter" id="filter-lines" value="lines"><label for="filter-lines">Lines</label>
-            <input type="radio" name="filter" id="filter-spaces" value="spaces"><label for="filter-spaces">Spaces</label>
-          </div>
-        </fieldset>
-        <fieldset class="notes-only">
-          <legend>Accidentals</legend>
-          <div class="seg">
-            <input type="radio" name="acc" id="acc-off" value="off" checked><label for="acc-off">Naturals only</label>
-            <input type="radio" name="acc" id="acc-on" value="on"><label for="acc-on">Add ♯ and ♭</label>
-          </div>
-        </fieldset>
-        <fieldset class="notes-only wide" id="range-field">
-          <legend>Range</legend>
-          <p class="muted small">Left arrows move the lowest note. Right arrows move the highest.</p>
-          <div class="ranges" id="ranges"></div>
-        </fieldset>
-      </div>
-      <div class="mpanel" data-panel="answers" id="panel-answers" role="tabpanel" aria-labelledby="tab-answers" hidden>
-        <fieldset class="chd-only">
-          <legend>Name the chord by</legend>
-          <div class="seg">
-            <input type="radio" name="chAns" id="chAns-q" value="q" checked><label for="chAns-q">Quality only</label>
-            <input type="radio" name="chAns" id="chAns-rq" value="rq"><label for="chAns-rq">Root + quality</label>
-          </div>
-        </fieldset>
-        <fieldset class="chd-only">
-          <legend>Inversions</legend>
-          <div class="seg">
-            <input type="radio" name="chInv" id="chInv-words" value="words" checked><label for="chInv-words">Root, 1st, 2nd</label>
-            <input type="radio" name="chInv" id="chInv-figs" value="figs"><label for="chInv-figs">Figured bass</label>
-            <input type="radio" name="chInv" id="chInv-off" value="off"><label for="chInv-off">Don't ask</label>
-          </div>
-        </fieldset>
-        <fieldset class="chd-only">
-          <legend>Hints</legend>
-          <div class="seg">
-            <input type="radio" name="chHint" id="chHint-on" value="on" checked><label for="chHint-on">On</label>
-            <input type="radio" name="chHint" id="chHint-off" value="off"><label for="chHint-off">Off</label>
-          </div>
-        </fieldset>
-        <fieldset class="notes-only">
-          <legend>Answer with</legend>
-          <div class="seg">
-            <input type="radio" name="answer" id="answer-names" value="names" checked><label for="answer-names">Note names</label>
-            <input type="radio" name="answer" id="answer-any" value="any"><label for="answer-any">Piano · any octave</label>
-            <input type="radio" name="answer" id="answer-exact" value="exact"><label for="answer-exact">Piano · exact key</label>
-          </div>
-          <p class="muted small" id="answer-desc" style="margin-top:8px"></p>
-        </fieldset>
-        <fieldset>
-          <legend>Note names</legend>
-          <div class="seg">
-            <input type="radio" name="names" id="names-letters" value="letters" checked><label for="names-letters">C D E</label>
-            <input type="radio" name="names" id="names-solfege" value="solfege"><label for="names-solfege">Do Re Mi</label>
-          </div>
-        </fieldset>
-        <fieldset id="labels-field" hidden>
-          <legend>Letter names on the piano keys</legend>
-          <div class="seg">
-            <input type="radio" name="labels" id="labels-c" value="c" checked><label for="labels-c">Only on C</label>
-            <input type="radio" name="labels" id="labels-all" value="all"><label for="labels-all">On every key</label>
-          </div>
-        </fieldset>
-      </div>
-      <div class="mpanel" data-panel="keys" id="panel-keys" role="tabpanel" aria-labelledby="tab-keys" hidden>
-        <fieldset class="ivl-only wide">
-          <legend>Interval types</legend>
-          <div class="seg">
-            <input type="radio" name="ivl" id="ivl-easy" value="easy"><label for="ivl-easy">Numbers only</label>
-            <input type="radio" name="ivl" id="ivl-medium" value="medium" checked><label for="ivl-medium">Major, minor, perfect</label>
-            <input type="radio" name="ivl" id="ivl-hard" value="hard"><label for="ivl-hard">Every quality</label>
-          </div>
-        </fieldset>
-        <fieldset id="keysig-field" class="wide">
-          <legend>Key signatures</legend>
-          <div class="presets" id="key-presets">
-            <button type="button" data-p="all">All</button>
-            <button type="button" data-p="2">Up to 2 ♯/♭</button>
-            <button type="button" data-p="4">Up to 4 ♯/♭</button>
-            <button type="button" data-p="s">Sharp keys</button>
-            <button type="button" data-p="f">Flat keys</button>
-          </div>
-          <div class="keychips" id="keychips"></div>
-          <p class="muted small" id="key-count" style="margin-top:8px"></p>
-        </fieldset>
+    <!-- More options: only the rare settings, in a small sheet over the page -->
+    <div class="mo-pop" id="more" hidden>
+      <div class="mo-card" role="dialog" aria-modal="true" aria-labelledby="mo-h">
+        <div class="mo-head"><h2 id="mo-h">More options</h2><button type="button" class="mo-x" id="mo-x" aria-label="Close">✕</button></div>
+        <div class="mpanel" data-panel="staff" id="panel-staff">
+          <fieldset class="instr">
+            <legend><label for="instr">Sound</label></legend>
+            <select id="instr"></select>
+          </fieldset>
+          <fieldset class="notes-only wide">
+            <legend>Newbie</legend>
+            <div class="seg">
+              <input type="checkbox" id="nb-sw"><label for="nb-sw">Brand new to notes? Slower boats, every line and space labeled</label>
+            </div>
+          </fieldset>
+          <fieldset class="notes-only">
+            <legend>Notes</legend>
+            <div class="seg">
+              <input type="radio" name="filter" id="filter-all" value="all" checked><label for="filter-all">Lines &amp; spaces</label>
+              <input type="radio" name="filter" id="filter-lines" value="lines"><label for="filter-lines">Lines</label>
+              <input type="radio" name="filter" id="filter-spaces" value="spaces"><label for="filter-spaces">Spaces</label>
+            </div>
+          </fieldset>
+          <fieldset class="notes-only">
+            <legend>Accidentals</legend>
+            <div class="seg">
+              <input type="radio" name="acc" id="acc-off" value="off" checked><label for="acc-off">Naturals only</label>
+              <input type="radio" name="acc" id="acc-on" value="on"><label for="acc-on">Add ♯ and ♭</label>
+            </div>
+          </fieldset>
+          <fieldset class="notes-only wide" id="range-field">
+            <legend>Range</legend>
+            <p class="muted small">Left arrows move the lowest note. Right arrows move the highest.</p>
+            <div class="ranges" id="ranges"></div>
+          </fieldset>
+        </div>
+        <div class="mpanel" data-panel="answers" id="panel-answers">
+          <fieldset class="chd-only">
+            <legend>Hints</legend>
+            <div class="seg">
+              <input type="radio" name="chHint" id="chHint-on" value="on" checked><label for="chHint-on">On</label>
+              <input type="radio" name="chHint" id="chHint-off" value="off"><label for="chHint-off">Off</label>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Note names</legend>
+            <div class="seg">
+              <input type="radio" name="names" id="names-letters" value="letters" checked><label for="names-letters">C D E</label>
+              <input type="radio" name="names" id="names-solfege" value="solfege"><label for="names-solfege">Do Re Mi</label>
+            </div>
+          </fieldset>
+          <fieldset id="labels-field" hidden>
+            <legend>Letter names on the piano keys</legend>
+            <div class="seg">
+              <input type="radio" name="labels" id="labels-c" value="c" checked><label for="labels-c">Only on C</label>
+              <input type="radio" name="labels" id="labels-all" value="all"><label for="labels-all">On every key</label>
+            </div>
+          </fieldset>
+        </div>
+        <div class="mpanel" data-panel="keys" id="panel-keys" hidden>
+          <fieldset class="ivl-only wide">
+            <legend>Interval types</legend>
+            <div class="seg">
+              <input type="radio" name="ivl" id="ivl-easy" value="easy"><label for="ivl-easy">Numbers only</label>
+              <input type="radio" name="ivl" id="ivl-medium" value="medium" checked><label for="ivl-medium">Major, minor, perfect</label>
+              <input type="radio" name="ivl" id="ivl-hard" value="hard"><label for="ivl-hard">Every quality</label>
+            </div>
+          </fieldset>
+          <fieldset id="keysig-field" class="wide">
+            <legend>Key signatures</legend>
+            <div class="presets" id="key-presets">
+              <button type="button" data-p="all">All</button>
+              <button type="button" data-p="2">Up to 2 ♯/♭</button>
+              <button type="button" data-p="4">Up to 4 ♯/♭</button>
+              <button type="button" data-p="s">Sharp keys</button>
+              <button type="button" data-p="f">Flat keys</button>
+            </div>
+            <div class="keychips" id="keychips"></div>
+            <p class="muted small" id="key-count" style="margin-top:8px"></p>
+          </fieldset>
+        </div>
+        <div class="mo-foot"><span><b>✓</b> Saved on this device.</span><button type="button" class="btn" id="mo-done">Done</button></div>
       </div>
     </div>
   </form>
 
-  <div class="pad game-only">
+  <div class="pad" id="pad">
     <div class="keys" id="keys"></div>
     <div class="piano-wrap" id="piano-wrap" hidden><div class="piano" id="piano"></div></div>
-    <p class="hint newbie-tip" id="newbie-tip" hidden></p>
-    <p class="hint" id="hint"></p>
+    <p class="hint newbie-tip game-only" id="newbie-tip" hidden></p>
+    <p class="hint game-only" id="hint"></p>
   </div>
 
   <section class="card results game-only" id="results" hidden>
@@ -1534,14 +1725,22 @@ function resize() {
   dpr = Math.min(2, window.devicePixelRatio || 1);
   W = w;
   g = Math.max(13, Math.min(18, w / 34));
-  if (isChd()) {
+  let fit = 0;
+  if (view() === 'splash' && stage.offsetParent) {
+    // start screen: the staff gives up room so the settings strip and the Try it pad fit too (no page scrolling at 1366x768 or on a phone)
+    const top = stage.getBoundingClientRect().top + scrollY, below = $('settings').offsetHeight + $('pad').offsetHeight + 2 * parseFloat(getComputedStyle($('settings').parentNode).rowGap || 12) + 12;
+    const foot = document.querySelector('.mtgfb-foot'), fh = foot ? foot.offsetHeight : 0;   // keep the Feedback footer on screen too when there's room
+    let room = innerHeight - top - below; if (room - fh >= 180) room -= fh;
+    fit = Math.max(150, Math.min(Math.max((grand() ? 25 : 15) * g, 250), room));
+    g = Math.max(8, Math.min(g, fit / (grand() ? 25 : 15)));
+  } else if (isChd()) {
     // Chords: the answer pad can have three rows, so the staff gives up room to keep the whole game on screen (no scrolling)
     const rows = (settings.chAns === 'rq' ? 1 : 0) + 1 + (chdAsksInv() ? 1 : 0), padH = rows * 52 + 56;
     const top = stage.getBoundingClientRect().top + scrollY;
     g = Math.max(10, Math.min(g, (innerHeight - top - padH) / (grand() ? 25 : 15)));
   }
   const base = (grand() ? 25 : 15) * g;
-  H = Math.round(Math.max(base, 250));
+  H = Math.round(Math.max(base, fit || 250));
   sky = H - base;
   cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
   cv.style.height = H + 'px';
@@ -1978,7 +2177,8 @@ function drawChdHint(n, x, col) {
 }
 // the answer pad: taps build the answer; it is judged when the last asked part is picked
 let chPick = { boat: null, root: null, acc: 0, q: null, inv: null };
-function chdCur() { const n = notes[0] || null; if (chPick.boat !== n) chPick = { boat: n, root: null, acc: 0, q: null, inv: null }; return chPick; }
+function chdCur() { const n = view() === 'splash' ? null : notes[0] || null;   // the start screen's Try it pad never answers the demo boats
+  if (chPick.boat !== n) chPick = { boat: n, root: null, acc: 0, q: null, inv: null }; return chPick; }
 function buildChdPad() {
   const k = $('keys'), P = chdCur(), S = CHD_STAGES[chdStage()], rq = settings.chAns === 'rq';
   k.innerHTML = ''; k.classList.remove('ivl'); k.classList.add('chd');
@@ -1989,12 +2189,12 @@ function buildChdPad() {
     b.addEventListener('pointerdown', e => { e.preventDefault(); ensureAudio(); fn(b); }); r.appendChild(b); return b; };
   if (rq) {
     const cells = row('root', 'Root'), L = grp(cells), A = grp(cells, 'sg');
-    for (let li = 0; li < 7; li++) btn(L, LETTERS[li], P.root === li, () => { chdCur().root = li; buildChdPad(); });
+    for (let li = 0; li < 7; li++) btn(L, LETTERS[li], P.root === li, () => { chdCur().root = li; buildChdPad(); if (view() === 'splash') tryChord(); });
     // ♭ / ♯ are toggles: tap again for a natural root
-    [-1, 1].forEach(a => btn(A, ANY_ACC[a], P.acc === a, () => { const c = chdCur(); c.acc = c.acc === a ? 0 : a; buildChdPad(); }, 'sgn').setAttribute('aria-label', a < 0 ? 'flat' : 'sharp'));
+    [-1, 1].forEach(a => btn(A, ANY_ACC[a], P.acc === a, () => { const c = chdCur(); c.acc = c.acc === a ? 0 : a; buildChdPad(); if (view() === 'splash') tryChord(); }, 'sgn').setAttribute('aria-label', a < 0 ? 'flat' : 'sharp'));
   }
   const qc = row('q', 'Quality'), tri = S.q.filter(q => CHD_TRI.includes(q)), sev = S.q.filter(q => CHD_SEV.includes(q));
-  for (const q of S.q) btn((q === tri[0] || q === sev[0]) ? (qc._g = grp(qc)) : qc._g, CHD_Q[q].n, P.q === q, () => { const c = chdCur(); if (rq && c.root == null) { focusToast('Tap the root first'); return; } c.q = q; c.inv = null; buildChdPad(); chdTry(); }).title = CHD_Q[q].l;
+  for (const q of S.q) btn((q === tri[0] || q === sev[0]) ? (qc._g = grp(qc)) : qc._g, CHD_Q[q].n, P.q === q, () => { const c = chdCur(); if (rq && c.root == null && view() !== 'splash') { focusToast('Tap the root first'); return; } c.q = q; c.inv = null; buildChdPad(); chdTry(); }).title = CHD_Q[q].l;
   if (chdHintsOn()) {
     const nb = P.boat, shown = nb && nb.hintAt != null;
     const hb = btn(grp(qc, 'sg'), shown ? '💡 Answer' : '💡 Hint', false, () => shown ? chdReveal() : chdHint(), 'hint'); hb.id = 'chd-hint';
@@ -2022,6 +2222,7 @@ function buildChdPad() {
   }
 }
 function chdTry() {
+  if (view() === 'splash') { tryChord(); buildChdPad(); return; }
   const P = chdCur(), n = P.boat;
   if (!n || !canAnswer() || n.kind !== 'chd' || P.q == null || (chdAsksInv() && P.inv == null)) return;
   const rq = settings.chAns === 'rq';
@@ -2222,7 +2423,7 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 /* /MTG_CLASSSWITCH */
 function updateWho() {
   const p = getProfile();
-  $('who-btn').innerHTML = p ? `${iconHTML(iconOf(p)) || '👤'} ${esc(displayName(p))}${p.classCode ? ' · ' + esc(classNames(p)) : ''}` : isGuest() ? '👤 Guest (sign in)' : '👤 Sign in';
+  $('who-btn').innerHTML = p ? `${iconHTML(iconOf(p)) || '👤'} ${esc(displayName(p))}${p.classCode ? '<span class="txt"> · ' + esc(classNames(p)) + '</span>' : ''}` : isGuest() ? '👤 Guest<span class="txt"> (sign in)</span>' : '👤 Sign in';
 }
 // ---------- player icons (shared by every game: saved with the sign-in, shown next to names on leaderboards) ----------
 const ICONS = ['🎹','🎸','🎺','🪊','🎷','🥁','🎻','🪕','🎤','🎧','🎼','𝄢','🎵','🪘','🪗','⭐','🔥','🚀'];   // must match iconOk() in firestore.rules
@@ -2334,8 +2535,8 @@ function applyFocus(label) {
     if (st) return offer('Drill ' + name, 'Lots of boats carry ' + name + ', mixed with its neighbours. Read each one!', () => { notes(); $('clef-' + st).checked = true; applySettings(); drill = [{ staff: st, p: d - BOTTOM[st], acc }]; });
   }
   if (teacherSet) return;   // the teacher's settings are already set up (and their toast is showing)
-  $('more').hidden = false; $('more-btn').setAttribute('aria-expanded', 'true'); showMoreTab('staff');
-  focusToast('Pick your clef and range in More options, then light the lamp to practice!');
+  openMore();
+  focusToast('Pick your range here and your clef on the start screen, then light the lamp to practice!');
 }
 // "+ Add another class": extra code boxes under the main one (3 classes in all)
 function addCodeBox(v) {
@@ -2917,6 +3118,7 @@ function guideHome(n, withSound) {
 
 const canAnswer = () => game.running && !game.paused && game.lock <= 0 && notes.length > 0;
 function answer(li, acc) {
+  if (view() === 'splash') return tryLetter(li, acc);
   if (!canAnswer()) return;
   const n = notes[0];
   const want = needsAcc() || n.acc !== 0;
@@ -2950,23 +3152,21 @@ function attachMidi() {
   const ins = [...midiAccess.inputs.values()].filter(i => i.state !== 'disconnected');
   ins.forEach(i => { i.onmidimessage = onMidi; });
   midiNames = ins.map(i => i.name || 'MIDI keyboard');
-  midiState = ins.length ? 'ready' : 'none'; syncMidi();
+  const was = midiState; midiState = ins.length ? 'ready' : 'none'; syncMidi(); midiChanged(was);
 }
 function syncMidi() {
   const b = $('midi-btn'), [label, note] = MIDI_TEXT[midiState];
   b.dataset.state = midiState;
   $('midi-label').textContent = midiState === 'ready' ? 'MIDI: ' + midiNames[0].slice(0, 22) : label;
-  $('midi-note').innerHTML = midiState === 'ready'
-    ? `<b>${midiNames.map(n => n.replace(/[<>&]/g, '')).join(', ')}</b> is connected. Play the notes on your keyboard${isIvl() ? ' (intervals still use the on-screen pad)' : settings.answer === 'exact' ? ' in the exact octave' : ' in any octave'}.`
-    : note;
-  $('midi-note').hidden = midiState === 'off';
-  if (view() === 'game') syncPad();
+  if (midiWant && (midiState === 'blocked' || midiState === 'unsupported')) { midiWant = false; tsToast(note, 6000); }
+  if (view() === 'game') syncPad(); else syncQuick();   // the start screen's My keyboard card shows the state
 }
 function onMidi(e) {
   const [st, note, vel] = e.data;
   if ((st & 0xf0) !== 0x90 || !vel) return;                         // note-on only
   const b = $('midi-btn'); b.classList.remove('ping'); void b.offsetWidth; b.classList.add('ping');
   if (view() === 'game' && game.running && !game.paused && !keyGame()) answerMidi(note);
+  else if (view() === 'splash' && !keyGame()) { ensureAudio(); tryPiano(note); }   // Try it with the keyboard
 }
 // MIDI answers by pitch, so either spelling of a black key counts (like the on-screen piano)
 const PC_SPELL = [[0, 0], [0, 1], [1, 0], [1, 1], [2, 0], [3, 0], [3, 1], [4, 0], [4, 1], [5, 0], [5, 1], [6, 0]];
@@ -2984,6 +3184,7 @@ function answerMidi(m) {
 $('midi-btn').addEventListener('click', connectMidi);
 
 function answerPiano(midi, el) {
+  if (view() === 'splash') return tryPiano(midi, el);
   if (!canAnswer()) return;
   const n = notes[0], target = midiOf(n);
   const ok = settings.answer === 'exact' ? midi === target : (midi - target) % 12 === 0;
@@ -2991,6 +3192,7 @@ function answerPiano(midi, el) {
   settle(n, ok, midiName(midi, settings.answer === 'exact'));
 }
 function answerIvl(id, el) {
+  if (view() === 'splash') return tryIvl(id, el);
   if (!canAnswer()) return;
   const n = notes[0]; if (n.kind !== 'ivl') return;
   const ok = settings.ivl === 'easy' ? 'n' + n.ivl.n === id : n.ivl.id === id;
@@ -3143,6 +3345,7 @@ function update(dt) {
   floaters = floaters.filter(f => f.life > 0);
   shake = Math.max(0, shake - dt); for (const k in nbFlash) nbFlash[k] = Math.max(0, nbFlash[k] - dt); lampFlicker = Math.max(0, lampFlicker - dt);
   if (banner) { banner.life -= dt; if (banner.life <= 0) banner = null; }
+  if (tryShow) { tryShow.life -= dt; if (tryShow.life <= 0 || view() !== 'splash') tryShow = null; }
 }
 
 const staves = () => grand() ? ['treble', 'bass'] : [settings.clef];
@@ -3168,6 +3371,7 @@ function draw() {
       ctx.fillStyle = C.flare; ctx.fillText('✗', x + 1.3 * g, y - .9 * g);
     }
   });
+  if (tryShow && view() === 'splash') { ctx.globalAlpha = Math.min(1, tryShow.life * 1.6); drawBoat(tryShow.n, W - 3.4 * g, C.lamp, 0); ctx.globalAlpha = 1; }   // Try it
   drawReef();
   drawLighthouse();
   for (const p of particles) { ctx.globalAlpha = Math.max(0, p.life / p.max); ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, 1.6, 0, Math.PI * 2); ctx.fill(); }
@@ -3444,7 +3648,7 @@ function ivlButton(id, small) {
 }
 function buildIvlPad() {
   const k = $('keys'); k.innerHTML = ''; k.classList.add('ivl');
-  const hard = settings.ivl === 'hard', easy = settings.ivl === 'easy';
+  const hard = settings.ivl === 'hard', easy = settings.ivl === 'easy'; k.classList.toggle('hard', hard);
   const spacer = () => Object.assign(document.createElement('span'), { className: 'gap' });
   for (let n = 2; n <= 8; n++) {
     const col = document.createElement('div'); col.className = 'col';
@@ -3671,7 +3875,7 @@ function syncSimple() {
   for (const k of ['newbie', 'easy', 'medium', 'hard', 'expert']) $('level-' + k).checked = lv === k;
   $('desc-newbie').textContent = 'Every line and space is labeled, and the boats sail slowly. Practice only';
   $('keysig-field').hidden = !(isIvl() || settings.expert);
-  $('tab-keys').hidden = !(isIvl() || settings.expert);
+  $('panel-keys').hidden = !(isIvl() || settings.expert);
   $('desc-expert').textContent = 'Like Hard, then a new key signature every level from level ' + EXPERT_FROM;
   $('custom-note').hidden = lv !== 'custom';
   { const gl = document.querySelector('label[for="clef-grand"]'); if (gl) gl.textContent = isChd() ? (settings.chVoice === 'kbd' ? 'Grand · Keyboard' : 'Grand · SATB') : 'Grand'; }
@@ -3690,83 +3894,147 @@ function syncSimple() {
   }
   document.body.dataset.game = settings.game;
   $('gametype-' + settings.game).checked = true;
-  if ($('tab-keys').hidden && $('tab-keys').getAttribute('aria-selected') === 'true') showMoreTab('staff');
   renderKeyChips();
   syncQuick();
 }
 
-/* ---------- start screen: the big button, three dropdowns, "More options" and How to play ---------- */
+/* ---------- start screen (redesign 2026-12-16, docs/start-redesign-spec.md): Answer with cards, pills, Try it pad, More options sheet and How to play.
+   Every pill and card only checks one of the hidden radios in .src and fires its change event, so saving (harborlights:settings),
+   teacher ?settings= links and tests work exactly as before. New saved fields: ansCard ('midi' = the My keyboard card), pianoOct (last piano switch). ---------- */
 const DD_DESC = { 'mode-arcade': 'Three lanterns. Every 8 boats home starts a faster level.', 'mode-sprint': '60 seconds. Faster answers score more.', 'mode-practice': 'Calm water. No lanterns to lose, no game over.' };
-// the choices for one dropdown, read from its (hidden) radios; Newbie and Expert are note reading only
-function ddOptions(name) {
-  return [...$('settings').querySelectorAll(`input[name="${name}"]`)].filter(inp => !(keyGame() && inp.classList.contains('notes-only'))).map(inp => {
-    const lab = $('settings').querySelector(`label[for="${inp.id}"]`), b = lab.querySelector('b'), sp = lab.querySelector('span');
-    return { inp, title: (b || lab).textContent.trim(), desc: DD_DESC[inp.id] || (sp ? sp.textContent.trim() : '') };
-  });
-}
-const ddPick = name => ddOptions(name).find(o => o.inp.checked);
 function setChoice(name, value) {
   const inp = $('settings').querySelector(`input[name="${name}"][value="${value}"]`); if (!inp) return;
   inp.checked = true; inp.dispatchEvent(new Event('change', { bubbles: true }));
 }
-function closeDD() { document.querySelectorAll('.dd-menu').forEach(m => m.remove()); document.querySelectorAll('.dd .sel').forEach(b => b.setAttribute('aria-expanded', 'false')); }
-function openDD(sel) {
-  const name = sel.closest('.dd').dataset.name, m = document.createElement('div');
-  m.className = 'dd-menu'; m.setAttribute('role', 'listbox'); m.setAttribute('aria-labelledby', 'dd-' + name);
-  m.innerHTML = ddOptions(name).map(o => `<button type="button" role="option" data-v="${o.inp.value}" aria-selected="${o.inp.checked}"><b>${esc(o.title)}</b>${o.desc ? `<small>${esc(o.desc)}</small>` : ''}</button>`).join('');
-  sel.after(m); sel.setAttribute('aria-expanded', 'true');
-  (m.querySelector('[aria-selected="true"]') || m.firstElementChild).focus();
+const midiOk = () => !!navigator.requestMIDIAccess;
+// which Answer with card is lit: names = ABC Letters; any/exact = Piano, or My keyboard when the student picked it
+const cardNow = () => settings.answer === 'names' ? 'names' : settings.ansCard === 'midi' && midiOk() ? 'midi' : 'piano';
+let tsToastT = 0;
+function tsToast(html, ms = 3200) {
+  let t = $('ts-toast'); if (!t) { t = document.createElement('div'); t.id = 'ts-toast'; t.className = 'ts-toast'; t.setAttribute('role', 'status'); t.setAttribute('aria-live', 'polite'); document.body.append(t); }
+  t.innerHTML = html; t.classList.add('on'); clearTimeout(tsToastT); tsToastT = setTimeout(() => t.classList.remove('on'), ms);
 }
-function showMoreTab(t) {
-  document.querySelectorAll('.mtabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
-  document.querySelectorAll('.mpanel').forEach(p => { p.hidden = p.dataset.panel !== t; });
+let midiWant = false;   // the student tapped My keyboard: say so when the keyboard turns up
+function pickCard(card) {
+  if (card === 'midi' && midiState !== 'ready') {
+    if (midiState === 'blocked') { tsToast(MIDI_TEXT.blocked[1], 6000); return; }
+    midiWant = true; connectMidi();
+    tsToast('🎹 Plug a keyboard in by USB (Chrome or Edge). This card lights up and gets picked by itself.', 4200);
+    return;
+  }
+  settings.ansCard = card === 'midi' ? 'midi' : '';
+  const oct = settings.answer !== 'names' ? settings.answer : settings.pianoOct === 'exact' ? 'exact' : 'any';
+  setChoice('answer', card === 'names' ? 'names' : oct);
+}
+function glowMidiCard() { const c = $('ts-card-midi'); c.classList.remove('glow'); void c.offsetWidth; c.classList.add('glow'); }
+// a keyboard turned up (or went away): pick My keyboard by itself on the start screen, unless a teacher link or a test chose how to answer
+function midiChanged(was) {
+  if (view() !== 'splash') return;
+  const locked = (teacherSet && teacherSet.has('answer')) || (window.MTGTest && MTGTest.active);
+  if (midiState === 'ready' && was !== 'ready') {
+    const change = !locked && cardNow() !== 'midi';
+    if (change) { settings.ansCard = 'midi'; if (settings.answer === 'names') $('answer-' + (settings.pianoOct === 'exact' ? 'exact' : 'any')).checked = true; applySettings(); }
+    if (change || midiWant) { glowMidiCard(); tsToast(isChd() || isIvl() ? '🎹 <b>Keyboard found!</b> It is picked for Note reading.' : '🎹 <b>Keyboard found!</b> Play the notes on your keyboard.'); }
+    midiWant = false;
+  } else if (midiState !== 'ready' && settings.ansCard === 'midi' && settings.answer !== 'names') {
+    settings.ansCard = ''; applySettings();
+    if (was === 'ready') tsToast('Keyboard unplugged. Switched to the on-screen piano.');
+  }
 }
 function syncQuick() {
-  if (!$('quick').querySelector('.sel')) return;
-  const lv = currentLevel();
-  document.querySelectorAll('.dd').forEach(dd => { const o = ddPick(dd.dataset.name); dd.querySelector('.sel').textContent = o ? o.title : DIFF_TITLE[lv] || ''; });
-  // the summary on the sea: difficulty · game · mode, plus anything changed in More options
+  if (!$('strip')) return;
+  const lv = currentLevel(), card = cardNow(), ready = midiState === 'ready';
+  document.querySelectorAll('#strip [data-k]').forEach(b => {
+    const k = b.dataset.k, v = b.dataset.v;
+    const on = k === 'level' ? lv === v || (lv === 'newbie' && v === 'easy') : k === 'gameType' ? settings.game === v : settings[k] === v;
+    b.setAttribute('aria-pressed', String(on));
+    if (k === 'level') b.title = ($('desc-' + v) || {}).textContent || '';
+    if (k === 'mode') b.title = DD_DESC['mode-' + v] || '';
+  });
+  document.querySelectorAll('#strip [data-card]').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.card === card)));
+  document.querySelectorAll('#strip [data-oct]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.oct === settings.answer)));
+  $('ts-card-midi').hidden = !midiOk();
+  $('ts-piano-oct').hidden = card !== 'piano'; $('ts-piano-sub').hidden = card === 'piano';
+  $('ts-midi-oct').hidden = card !== 'midi'; $('ts-midi-sub').hidden = card === 'midi';
+  $('ts-oct-row').hidden = card === 'names';
+  $('ts-names-sub').textContent = settings.names === 'solfege' ? 'Tap Do Re Mi' : 'Tap the letter name';
+  $('ts-card-midi').classList.toggle('ready', ready);
+  $('ts-midi-sub').innerHTML = '<i class="dot"></i>' + (ready ? 'Keyboard ready ✓' : midiState === 'asking' ? 'Connecting…' : midiState === 'blocked' ? 'MIDI is blocked' : 'Plug in a keyboard');
+  // Voicing only matters on the grand staff (approved 2026-12-16): a small switch beside the Clef label on laptops, its own row on phones
+  const voice = isChd() && grand();
+  $('ts-voice').hidden = $('ts-vpick').hidden = !voice;
+  if (voice) document.body.dataset.voice = '1'; else delete document.body.dataset.voice;
+  $('ts-grand').title = isChd() ? 'Grand staff · ' + (settings.chVoice === 'kbd' ? 'keyboard style' : 'SATB voicing') : 'Grand staff';
+  $('ts-inv-note').textContent = isChd() && settings.chd === 'easy' ? '· Medium and Hard' : '';
+  $('nb-sw').checked = lv === 'newbie';
+  $('ts-try-lab').innerHTML = isIvl() ? '<b>Try it:</b> tap an interval to hear it'
+    : isChd() ? '<b>Try it:</b> tap a chord to hear it'
+    : card === 'midi' ? (ready ? '<b>Try it:</b> play your keyboard (or tap a key here)' : '<b>Try it:</b> tap a key · plug in your keyboard to play along')
+    : card === 'piano' ? `<b>Try it:</b> tap a key to hear it · ${settings.answer === 'exact' ? 'exact key only' : 'any octave counts'}`
+    : '<b>Try it:</b> tap a letter to hear it';
+  // the summary on the sea: difficulty · game · mode, plus anything else that changes the game
   const bits = [GAME_TITLE[settings.game], MODE_TITLE2[settings.mode]];
   if (settings.clef !== 'treble') bits.push(CLEF_SHORT[settings.clef] + (settings.clef === 'grand' ? '' : ' clef'));
   if (isChd() && grand() && settings.chVoice === 'kbd') bits.push('Keyboard style');
-  if (!keyGame() && settings.answer !== 'names') bits.push(ANSWER_TITLE[settings.answer]);
+  if (!keyGame() && settings.answer !== 'names') bits.push(card === 'midi' ? 'My keyboard' : ANSWER_TITLE[settings.answer]);
   if (settings.names === 'solfege') bits.push('Do Re Mi');
   $('play-sum').innerHTML = `<b>${esc(DIFF_TITLE[lv])}</b> · ${bits.map(esc).join(' · ')}`;
 }
+function openMore() { $('more').hidden = false; $('more-btn').setAttribute('aria-expanded', 'true'); setTimeout(() => $('mo-x').focus({ preventScroll: true }), 30); }
+function closeMore() { if ($('more').hidden) return; $('more').hidden = true; $('more-btn').setAttribute('aria-expanded', 'false'); }
 function buildQuick() {
-  document.querySelectorAll('.dd').forEach(dd => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'sel';
-    b.id = 'sel-' + dd.dataset.name; b.setAttribute('aria-haspopup', 'listbox'); b.setAttribute('aria-expanded', 'false');
-    b.setAttribute('aria-labelledby', `dd-${dd.dataset.name} sel-${dd.dataset.name}`);
-    dd.append(b);
+  $('strip').addEventListener('click', e => {
+    const o = e.target.closest('[data-oct]');
+    if (o) { e.stopPropagation(); settings.pianoOct = o.dataset.oct; if (cardNow() === 'names') settings.ansCard = o.closest('#ts-card-midi') ? 'midi' : ''; setChoice('answer', o.dataset.oct); return; }
+    const c = e.target.closest('[data-card]'); if (c) { pickCard(c.dataset.card); return; }
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    if (b.dataset.k === 'level' && b.dataset.v === 'easy' && currentLevel() === 'newbie') return;   // Newbie is Easy plus help: turn it off in More options
+    setChoice(b.dataset.k, b.dataset.v);
+    if (b.dataset.k === 'chVoice' && chTried) tryChord();   // hear the new voicing at once
   });
-  $('quick').addEventListener('click', e => {
-    const opt = e.target.closest('.dd-menu [role="option"]'), sel = e.target.closest('.dd .sel');
-    if (opt) { const dd = opt.closest('.dd'); closeDD(); setChoice(dd.dataset.name, opt.dataset.v); dd.querySelector('.sel').focus(); return; }
-    if (!sel) return;
-    const open = sel.getAttribute('aria-expanded') === 'true'; closeDD(); if (!open) openDD(sel);
-  });
-  $('quick').addEventListener('keydown', e => {
-    const sel = e.target.closest('.dd .sel');
-    if (sel && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); closeDD(); openDD(sel); return; }
-    const m = e.target.closest('.dd-menu'); if (!m) return;
-    const items = [...m.querySelectorAll('[role="option"]')], i = items.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); items[(i + (e.key === 'ArrowDown' ? 1 : items.length - 1)) % items.length].focus(); }
-    if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); items[e.key === 'Home' ? 0 : items.length - 1].focus(); }
-    if (e.key === 'Escape' || e.key === 'Tab') { if (e.key === 'Escape') e.preventDefault(); const s = m.parentNode.querySelector('.sel'); closeDD(); if (e.key === 'Escape') s.focus(); }
-  });
-  document.addEventListener('click', e => { if (!e.target.closest('.dd')) closeDD(); });
-  $('more-btn').addEventListener('click', () => { const open = $('more').hidden; $('more').hidden = !open; $('more-btn').setAttribute('aria-expanded', String(open)); });
-  document.querySelector('.mtabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) showMoreTab(b.dataset.tab); });
-  document.querySelector('.mtabs').addEventListener('keydown', e => {
-    if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-    const tabs = [...document.querySelectorAll('.mtabs [data-tab]:not([hidden])')], i = tabs.indexOf(document.activeElement); if (i < 0) return;
-    const t = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length]; t.focus(); showMoreTab(t.dataset.tab);
-  });
+  $('strip').addEventListener('keydown', e => { const c = e.target.closest('.ts-card'); if (c && e.target === c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
+  document.querySelectorAll('[data-more]').forEach(b => b.addEventListener('click', openMore));
+  $('mo-x').addEventListener('click', closeMore); $('mo-done').addEventListener('click', closeMore);
+  $('more').addEventListener('click', e => { if (e.target === $('more')) closeMore(); });
   $('howto-btn').addEventListener('click', () => showHowTo(null));
+  addEventListener('resize', () => { if (view() === 'splash') resize(); });
   initSkinMenu();
   setSkin(document.documentElement.dataset.skin);
   syncQuick();
+}
+/* Try it: on the start screen the answer pad plays its note with the chosen instrument and shows it on the staff (nothing is scored or saved) */
+let tryShow = null, chTried = false;
+function tryShowNote(n, life = 1.6) { n.bob = n.bob || 0; n.sail = true; tryShow = { n, life }; beam.glow = 1; }
+function tryLetter(li, acc) {
+  const st = grand() ? 'treble' : settings.clef, b = BOTTOM[st], p = ((li - letterIdx(b)) % 7 + 7) % 7;   // the letter inside the staff
+  const n = { staff: st, p, d: b + p, acc };
+  flashKey(li, acc, true); buoyBell(midiOf(n)); tryShowNote(n);
+}
+function tryPiano(m, el) {
+  const [li, acc] = PC_SPELL[((m % 12) + 12) % 12], d = (Math.floor(m / 12) - 1) * 7 + li;
+  const st = grand() ? (d >= 28 ? 'treble' : 'bass') : settings.clef;
+  let p = d - BOTTOM[st]; while (p > LEDGER[st][1]) p -= 7; while (p < LEDGER[st][0]) p += 7;
+  const keys = settings.answer === 'exact' ? pianoKeysFor(m, true) : pianoKeysFor(m, false);
+  flashPiano(keys.length ? keys : el ? [el] : [], 'hit', 300);
+  buoyBell(m); tryShowNote({ staff: st, p, d: BOTTOM[st] + p, acc });
+}
+function tryIvl(id, el) {
+  const v = id[0] === 'n' ? IVLS.find(x => x.n === +id.slice(1) && x.tier === 1) : IVL_BY_ID[id]; if (!v) return;
+  const key = activeKey(), st = grand() ? 'treble' : settings.clef;
+  let p = -2; while (letterIdx(BOTTOM[st] + p) !== key.li) p++;
+  if (p + v.n - 1 > 12) p -= 7;
+  const d = BOTTOM[st] + p, tonic = 12 * (octave(d) + 1) + SEMI[key.li] + key.acc, d2 = d + v.n - 1;
+  const acc2 = tonic + v.semis - (12 * (octave(d2) + 1) + SEMI[letterIdx(d2)]);
+  if (el) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove('hit'), 300); }
+  buoyBell(tonic); setTimeout(() => buoyBell(tonic + v.semis), 450);
+  tryShowNote({ kind: 'ivl', staff: st, p, d, acc: key.acc, p2: p + v.n - 1, d2, acc2, showAcc: acc2 !== keyAccFor(key, letterIdx(d2)) ? acc2 : null, ivl: v, key: key.id }, 2);
+}
+function tryChord() {
+  const P = chdCur(), key = activeKey(), q = P.q || CHD_STAGES[chdStage()].q[0];
+  const root = settings.chAns === 'rq' && P.root != null ? { li: P.root, a: P.acc } : { li: key.li, a: key.acc };
+  const tones = chdSpell(root.li, root.a, q), inv = chdAsksInv() && P.inv != null ? Math.min(P.inv, tones.length - 1) : 0;
+  const n = chdPlace(tones, q, inv, key);
+  chTried = true; chdBells(n); tryShowNote(n, 2.4);
 }
 // How to play: shown before a player's very first game, and any time from the link
 const touchy = () => matchMedia('(pointer: coarse)').matches;
@@ -3807,12 +4075,11 @@ function applySettings() {
   for (const k of KEYS) { const el = f.querySelector(`input[name="${k}"]:checked`); if (el) settings[k] = el.value; }
   store.set('harborlights:settings', settings);
   $('mode-desc').textContent = MODE_DESC[settings.mode];
-  $('answer-desc').textContent = ANSWER_DESC[settings.answer];
   $('labels-field').hidden = settings.answer === 'names';
-  $('voice-field').hidden = !grand();   // Voicing (SATB / Keyboard style) only matters on the grand staff
   drillIvls = null; attractKey = pickKey();
   renderRanges(); resize(); notes = []; homeward = []; spawnT = .2; lastPick = null;
   buildKeys(); syncPad(); syncSimple(); hud(); showBest();
+  if (view() === 'splash') resize();   // the strip and Try it pad may have changed height
 }
 function loadSettings(saved) {
   Object.assign(settings, saved || {});
@@ -3823,13 +4090,16 @@ function loadSettings(saved) {
   if (!['intervals', 'chords'].includes(settings.game)) settings.game = 'notes';
   if (!['easy', 'medium', 'hard'].includes(settings.chd)) settings.chd = 'medium';
   if (!['satb', 'kbd'].includes(settings.chVoice)) settings.chVoice = 'satb';
+  if (settings.ansCard !== 'midi') settings.ansCard = '';
+  if (!['any', 'exact'].includes(settings.pianoOct)) settings.pianoOct = settings.answer === 'exact' ? 'exact' : 'any';
   for (const k of KEYS) { const el = document.getElementById(`${k}-${settings[k]}`); if (el) el.checked = true; }
   syncSound();
 }
-function syncSound() { const b = $('sound-btn'); b.textContent = settings.sound ? 'Sound on' : 'Sound off'; b.setAttribute('aria-pressed', String(settings.sound)); }
+function syncSound() { const b = $('sound-btn'); b.innerHTML = `<span class="ico">${settings.sound ? '🔊' : '🔇'}</span><span class="txt"> ${settings.sound ? 'Sound on' : 'Sound off'}</span>`; b.setAttribute('aria-pressed', String(settings.sound)); }
 $('settings').addEventListener('change', e => {
   if (e.target.name === 'gameType') settings.game = e.target.value;
   if (e.target.name === 'level') applyLevel(e.target.value);
+  if (e.target.id === 'nb-sw') applyLevel(e.target.checked ? 'newbie' : 'easy');   // More options > Newbie
   if (e.target.name === 'clef') MTGClef.remember(e.target.value);   // "Student picks" clef: remembered for the next 'pick' link
   drill = null; applySettings();
 });
@@ -4273,6 +4543,7 @@ addEventListener('keydown', e => {
   if (view() === 'teacher') return;                              // the dashboard has its own fields; no game shortcuts there
   if (view() === 'board') { if (e.code === 'Escape') { e.preventDefault(); toHarbor(); } return; }
   if (view() === 'splash') {
+    if (e.code === 'Escape' && !$('more').hidden) { e.preventDefault(); closeMore(); return; }
     if (e.code === 'Space' && !inForm && !(e.target.closest && e.target.closest('button'))) { e.preventDefault(); playPressed(); }
     return;
   }
@@ -4319,6 +4590,9 @@ function boot(data) {
   applySettingsFromUrl();
   applyFocusFromUrl();
   try { if (localStorage.getItem('tidaltones:midi') === '1') connectMidi(); } catch {}
+  // the shared footers (Feedback, Privacy) are added after this runs: fit the start screen again once they are in
+  const refit = () => { if (view() === 'splash') resize(); };
+  setTimeout(refit, 0); addEventListener('load', refit); document.fonts?.ready.then(refit);
 }
 // "Student picks" clef (2026-12-09): switch exactly like the student picking it in More options
 MTGClef.setup({ game: 'tidal', set: c => { const r = $('clef-' + c); if (!r) return; r.checked = true; drill = null; applySettings(); } });
