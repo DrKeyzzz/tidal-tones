@@ -1162,10 +1162,10 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
           <fieldset class="wide">
             <legend>Keys</legend>
             <div class="presets" id="chk-presets">
-              <button type="button" data-p="0">C only</button>
-              <button type="button" data-p="1">Up to 1 ♯/♭</button>
-              <button type="button" data-p="3">Up to 3 ♯/♭</button>
-              <button type="button" data-p="7">All keys</button>
+              <button type="button" data-p="c">C only</button>
+              <button type="button" data-p="s">All sharp keys</button>
+              <button type="button" data-p="f">All flat keys</button>
+              <button type="button" data-p="all">Every key</button>
               <button type="button" data-p="">Same as difficulty</button>
             </div>
             <div class="keychips" id="chkeychips"></div>
@@ -3949,7 +3949,7 @@ $('chq-presets').addEventListener('click', e => { const p = e.target.dataset && 
 $('chkeychips').addEventListener('click', e => { const c = e.target.closest('.kc'); if (!c) return; const id = c.dataset.k;
   settings.chKeys = settings.chKeys.includes(id) ? settings.chKeys.filter(k => k !== id) : MAJOR.map(k => k.id).filter(x => x === id || settings.chKeys.includes(x)); chdPicked(); });
 $('chk-presets').addEventListener('click', e => { const p = e.target.dataset && e.target.dataset.p; if (p == null) return;
-  settings.chKeys = p === '' ? [] : MAJOR.filter(k => Math.abs(k.sig) <= +p).map(k => k.id); chdPicked(); });
+  settings.chKeys = p === '' ? [] : MAJOR.filter(k => p === 'all' || (p === 'c' && !k.sig) || (p === 's' && k.sig > 0) || (p === 'f' && k.sig < 0)).map(k => k.id); chdPicked(); });
 const same = (a, b) => a[0] === b[0] && a[1] === b[1];
 function currentLevel() {
   if (isChd()) return chdCustom() ? 'custom' : settings.chd;
