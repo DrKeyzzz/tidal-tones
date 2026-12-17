@@ -426,6 +426,8 @@ html[data-skin="day"] .pause-btn { box-shadow: 0 4px 12px -6px var(--shadow); }
 .chq { display: flex; flex-direction: column; gap: 6px; }
 .chqrow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
 .chqrow .kc { padding: 8px 2px 7px; }
+.chqrow.inv4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.chqrow .kc small { font-weight: 500; font-size: 11px; opacity: .7; }
 .keyrow { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .keymid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
 .keymid .kc { grid-column: 4; }
@@ -1147,12 +1149,8 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
             <div class="chq" id="chq"></div>
           </fieldset>
           <fieldset>
-            <legend>Position</legend>
-            <div class="seg">
-              <input type="radio" name="chPos" id="chPos-root" value="root"><label for="chPos-root">Root only</label>
-              <input type="radio" name="chPos" id="chPos-inv" value="inv"><label for="chPos-inv">+ Inversions</label>
-              <input type="radio" name="chPos" id="chPos-auto" value="auto" checked><label for="chPos-auto">By difficulty</label>
-            </div>
+            <legend>Inversions</legend>
+            <div class="chqrow inv4" id="chinvs"></div>
           </fieldset>
           <fieldset>
             <legend>Roots</legend>
@@ -1746,7 +1744,7 @@ function initSkinMenu() {
 }
 
 const DEFAULT_RANGE = () => ({ treble: [0, 8], bass: [0, 8], alto: [0, 8] });
-const settings = { chd: 'medium', chAns: 'q', chInv: 'words', chHint: 'on', chVoice: 'satb', chQ: [], chPos: 'auto', chKeys: [], chRoot: 'key', newbie: false, clef: 'treble', range: DEFAULT_RANGE(), answer: 'names', labels: 'c', game: 'notes', ivl: 'easy', keys: ['C', 'G', 'F'], expert: false, filter: 'all', acc: 'off', mode: 'arcade', names: 'letters', sound: true };
+const settings = { chd: 'medium', chAns: 'q', chInv: 'words', chHint: 'on', chVoice: 'satb', chQ: [], chInvs: [], chKeys: [], chRoot: 'key', newbie: false, clef: 'treble', range: DEFAULT_RANGE(), answer: 'names', labels: 'c', game: 'notes', ivl: 'easy', keys: ['C', 'G', 'F'], expert: false, filter: 'all', acc: 'off', mode: 'arcade', names: 'letters', sound: true };
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
@@ -2002,20 +2000,25 @@ const CHD_STAGES = {
 };
 const CHD_BASE = { easy: 1, medium: 3, hard: 5 };
 const CHD_EASE = { easy: 2.4, medium: 2.8, hard: 3.2 };
-// Teacher picks the chords (2026-12-17): chQ (chord types), chKeys (key ids), chPos auto|root|inv, chRoot key|any.
+// Teacher picks the chords (2026-12-17): chQ (chord types), chKeys (key ids), chInvs (inversions 0-3: root, 1st, 2nd, 3rd), chRoot key|any.
+// (chInvs replaced chPos root|inv|auto the same day; old links and saves are mapped: root = [0], inv = [0,1,2,3].)
 // Empty / auto parts follow the difficulty stage; with any pick, Levels only speed up (the chord list never grows).
 const CHD_ALL = [...CHD_TRI, ...CHD_SEV];
-const chdCustom = () => settings.chQ.length > 0 || settings.chKeys.length > 0 || settings.chPos !== 'auto' || settings.chRoot === 'any';
+const chdCustom = () => settings.chQ.length > 0 || settings.chKeys.length > 0 || settings.chInvs.length > 0 || settings.chRoot === 'any';
 const chdStage = () => Math.min(6, (CHD_BASE[settings.chd] || 1) + (game.running && settings.mode === 'arcade' && !chdCustom() ? Math.floor((game.level - 1) / 2) : 0));
 const CHD_WORD = { M: 'Major', m: 'minor', d: 'diminished', A: 'augmented', M7: 'Major 7', D7: 'Dominant 7', m7: 'minor 7', h7: 'Half-dim 7', o7: 'Dim 7' };
 function chdSet() {
   const S = CHD_STAGES[chdStage()]; if (!chdCustom()) return S;
-  const q = settings.chQ.length ? CHD_ALL.filter(x => settings.chQ.includes(x)) : S.q;
+  let q = settings.chQ.length ? CHD_ALL.filter(x => settings.chQ.includes(x)) : S.q, invs = settings.chInvs.length ? settings.chInvs.slice() : null;
+  // 3rd inversion exists only for seventh chords: 3rd alone keeps only the picked sevenths (none picked: the 3rd is ignored)
+  if (invs && invs.every(i => i === 3)) { const q7 = q.filter(x => CHD_SEV.includes(x)); if (q7.length) q = q7; else invs = [0, 1, 2]; }
   const tri = q.some(x => CHD_TRI.includes(x)), sev = q.some(x => CHD_SEV.includes(x));
-  const inv = settings.chPos === 'root' ? false : settings.chPos === 'inv' ? true : S.inv;
+  const inv = invs ? !(invs.length === 1 && invs[0] === 0) : S.inv;
+  const invTxt = !invs ? (inv ? '' : ' · root position') : !inv ? ' · root position' : invs.length === 4 ? ' · all inversions'
+    : ' · ' + invs.map(i => ['root', '1st', '2nd', '3rd'][i]).join(', ') + (invs.length === 1 ? ' inversion' : '');
   const names = q.length === 2 && q.includes('M') && q.includes('m') ? 'Major and minor' : q.length <= 3 ? q.map(x => CHD_WORD[x]).join(', ') : !sev ? 'All four triads' : !tri ? 'Seventh chords' : q.length + ' chord types';
   return { keys: settings.chKeys.length ? k => settings.chKeys.includes(k.id) : S.keys, q, sev: !sev ? 0 : !tri ? 1 : settings.chQ.length ? .5 : S.sev,
-    inv, chroma: settings.chRoot === 'any', sub: names + (inv ? '' : ' · root position') + (settings.chRoot === 'any' ? ' · any root' : '') };
+    inv, invs, chroma: settings.chRoot === 'any', sub: names + invTxt + (settings.chRoot === 'any' ? ' · any root' : '') };
 }
 const chdKeys = () => { const k = MAJOR.filter(chdSet().keys).map(k => k.id); return k.length ? k : ['C']; };
 const keyList = () => isChd() ? chdKeys() : settings.keys;
@@ -2049,7 +2052,8 @@ function makeChord() {
     if (!q || !S.q.includes(q) || tones.some(x => Math.abs(x.a) > 1)) continue;
     const id = tones[0].li + ':' + tones[0].a + q; if (id === lastChd && t < 40) continue;
     lastChd = id;
-    const inv = S.inv === true || (S.inv === 'tri' && tones.length === 3) ? Math.floor(Math.random() * tones.length) : 0;
+    let inv = S.inv === true || (S.inv === 'tri' && tones.length === 3) ? Math.floor(Math.random() * tones.length) : 0;
+    if (S.invs) { const ok = S.invs.filter(i => i < tones.length); if (!ok.length) continue; inv = ok[Math.floor(Math.random() * ok.length)]; }
     return chdPlace(tones, q, inv, key);
   }
   return chdPlace([{ li: 0, a: 0 }, { li: 2, a: 0 }, { li: 4, a: 0 }], 'M', 0, KEY_BY_ID.C);
@@ -2370,7 +2374,7 @@ function roomToSpawn() {
   return !last || spawnX() - noteX(last) > 4.4 * g;
 }
 
-const bestKey = () => ['harborlights', newbieOn() ? 'newbie' : '', settings.mode, settings.clef, staves().map(s => settings.range[s].join('_')).join('~'), settings.filter, settings.acc, settings.answer].join(':') + (expertOn() ? ':expert:' + expertKeys().slice().sort().join('.') : '') + (isIvl() ? ':ivl:' + settings.ivl + ':' + settings.keys.slice().sort().join('.') : '') + (isChd() ? ':chd:' + settings.chd + ':' + settings.chAns + ':' + settings.chInv + (chdCustom() ? ':' + [settings.chQ.join('.'), settings.chKeys.join('.'), settings.chPos, settings.chRoot].join(':') : '') : '');
+const bestKey = () => ['harborlights', newbieOn() ? 'newbie' : '', settings.mode, settings.clef, staves().map(s => settings.range[s].join('_')).join('~'), settings.filter, settings.acc, settings.answer].join(':') + (expertOn() ? ':expert:' + expertKeys().slice().sort().join('.') : '') + (isIvl() ? ':ivl:' + settings.ivl + ':' + settings.keys.slice().sort().join('.') : '') + (isChd() ? ':chd:' + settings.chd + ':' + settings.chAns + ':' + settings.chInv + (chdCustom() ? ':' + [settings.chQ.join('.'), settings.chKeys.join('.'), settings.chInvs.join('.'), settings.chRoot].join(':') : '') : '');
 
 function startGame() {
   if (window.MTGTest && !MTGTest.canStart()) return;
@@ -2560,12 +2564,14 @@ function applySettingsFromUrl() {
       set.add('level'); if (isIvl()) set.add('ivl');
     }
     // the radios in the start screen and More options (applySettings reads them)
-    for (const k of ['clef', 'mode', 'filter', 'acc', 'answer', 'names', 'labels', 'ivl', 'chAns', 'chInv', 'chHint', 'chVoice', 'chPos', 'chRoot']) {
+    for (const k of ['clef', 'mode', 'filter', 'acc', 'answer', 'names', 'labels', 'ivl', 'chAns', 'chInv', 'chHint', 'chVoice', 'chRoot']) {
       const v = s[k], inp = typeof v === 'string' && /^[a-z]+$/.test(v) && $('settings').querySelector(`input[name="${k}"][value="${v}"]`);
       if (inp) { inp.checked = true; set.add(k); }
     }
     // Chords picked by the teacher (2026-12-17): applied after the level, which clears them
     if (Array.isArray(s.chQ)) { const q = CHD_ALL.filter(x => s.chQ.includes(x)); if (q.length) { settings.chQ = q; set.add('chQ'); } }
+    const iv = Array.isArray(s.chInvs) ? [0, 1, 2, 3].filter(i => s.chInvs.map(Number).includes(i)) : s.chPos === 'root' ? [0] : s.chPos === 'inv' ? [0, 1, 2, 3] : [];
+    if (iv.length) { settings.chInvs = iv; set.add('chInvs'); }
     if (Array.isArray(s.chKeys)) { const k = MAJOR.map(k => k.id).filter(id => s.chKeys.includes(id)); if (k.length) { settings.chKeys = k; set.add('chKeys'); } }
     if (Array.isArray(s.keys)) {
       const keys = MAJOR.map(k => k.id).filter(id => s.keys.includes(id));
@@ -3926,6 +3932,7 @@ $('key-presets').addEventListener('click', e => {
 function renderChdPick() {
   const box = $('chq'); if (!box) return;
   box.innerHTML = [CHD_TRI, CHD_SEV].map(r => `<div class="chqrow">${r.map(q => `<button type="button" class="kc" data-q="${q}" aria-pressed="${settings.chQ.includes(q)}">${CHD_WORD[q]}</button>`).join('')}</div>`).join('');
+  $('chinvs').innerHTML = ['Root', '1st', '2nd', '3rd'].map((w, i) => `<button type="button" class="kc" data-i="${i}" aria-pressed="${settings.chInvs.includes(i)}">${w}<small>${['5/3 · 7', '6 · 6/5', '6/4 · 4/3', '4/2'][i]}</small></button>`).join('');
   const chip = k => `<button type="button" class="kc" data-k="${k.id}" aria-pressed="${settings.chKeys.includes(k.id)}" aria-label="${keyName(k.id)} major">${keyName(k.id)}${miniSig(k)}</button>`;
   $('chkeychips').innerHTML = `<div class="keyrow">${MAJOR.slice(0, 7).map(chip).join('')}</div><div class="keymid">${chip(KEY_BY_ID.C)}</div><div class="keyrow">${MAJOR.slice(8).map(chip).join('')}</div>`;
   const S = chdSet(), lv = settings.chd[0].toUpperCase() + settings.chd.slice(1);
@@ -3935,6 +3942,8 @@ function renderChdPick() {
 function chdPicked() { drill = null; applySettings(); renderChdPick(); }
 $('chq').addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (!b) return; const q = b.dataset.q;
   settings.chQ = settings.chQ.includes(q) ? settings.chQ.filter(x => x !== q) : CHD_ALL.filter(x => x === q || settings.chQ.includes(x)); chdPicked(); });
+$('chinvs').addEventListener('click', e => { const b = e.target.closest('[data-i]'); if (!b) return; const i = +b.dataset.i;
+  settings.chInvs = settings.chInvs.includes(i) ? settings.chInvs.filter(x => x !== i) : [0, 1, 2, 3].filter(x => x === i || settings.chInvs.includes(x)); chdPicked(); });
 $('chq-presets').addEventListener('click', e => { const p = e.target.dataset && e.target.dataset.p; if (p == null) return;
   settings.chQ = p === 'all' ? CHD_ALL.slice() : p ? p.split(',') : []; chdPicked(); });
 $('chkeychips').addEventListener('click', e => { const c = e.target.closest('.kc'); if (!c) return; const id = c.dataset.k;
@@ -3954,7 +3963,7 @@ function currentLevel() {
 }
 function applyLevel(lv) {
   if (isChd()) { settings.chd = ['easy', 'medium', 'hard'].includes(lv) ? lv : lv === 'expert' ? 'hard' : 'easy';
-    settings.chQ = []; settings.chKeys = []; settings.chPos = 'auto'; settings.chRoot = 'key'; $('chPos-auto').checked = true; $('chRoot-key').checked = true; return; }
+    settings.chQ = []; settings.chKeys = []; settings.chInvs = []; settings.chRoot = 'key'; $('chRoot-key').checked = true; return; }
   if (isIvl()) { settings.ivl = lv; settings.keys = KEY_PRESET[lv].slice(); $('ivl-' + lv).checked = true; return; }
   settings.expert = lv === 'expert'; settings.newbie = lv === 'newbie';
   settings.acc = lv === 'easy' || lv === 'newbie' ? 'off' : 'on';
@@ -4166,7 +4175,7 @@ function playPressed() {
 }
 
 /* ---------- settings ---------- */
-const KEYS = ['clef', 'answer', 'labels', 'filter', 'acc', 'mode', 'names', 'ivl', 'chAns', 'chInv', 'chHint', 'chVoice', 'chPos', 'chRoot'];
+const KEYS = ['clef', 'answer', 'labels', 'filter', 'acc', 'mode', 'names', 'ivl', 'chAns', 'chInv', 'chHint', 'chVoice', 'chRoot'];
 function applySettings() {
   const f = $('settings');
   for (const k of KEYS) { const el = f.querySelector(`input[name="${k}"]:checked`); if (el) settings[k] = el.value; }
@@ -4189,7 +4198,8 @@ function loadSettings(saved) {
   if (!['satb', 'kbd'].includes(settings.chVoice)) settings.chVoice = 'satb';
   settings.chQ = Array.isArray(settings.chQ) ? CHD_ALL.filter(x => settings.chQ.includes(x)) : [];
   settings.chKeys = Array.isArray(settings.chKeys) ? MAJOR.map(k => k.id).filter(id => settings.chKeys.includes(id)) : [];
-  if (!['auto', 'root', 'inv'].includes(settings.chPos)) settings.chPos = 'auto';
+  settings.chInvs = Array.isArray(settings.chInvs) ? [0, 1, 2, 3].filter(i => settings.chInvs.map(Number).includes(i)) : settings.chPos === 'root' ? [0] : settings.chPos === 'inv' ? [0, 1, 2, 3] : [];
+  delete settings.chPos;
   if (!['key', 'any'].includes(settings.chRoot)) settings.chRoot = 'key';
   if (settings.ansCard !== 'midi') settings.ansCard = '';
   if (!['any', 'exact'].includes(settings.pianoOct)) settings.pianoOct = settings.answer === 'exact' ? 'exact' : 'any';
