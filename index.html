@@ -598,6 +598,7 @@ body[data-view="splash"] .mtgfb-foot { padding: 4px 12px 8px; }   /* the shared 
 .ts-card .ic { grid-row: 1 / 3; width: 42px; height: 34px; display: grid; place-items: center; color: var(--mist); }
 .ts-card .ic svg { width: 42px; height: 30px; }
 .ts-card b { font: 700 16px/1.1 var(--f-ui); align-self: end; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts-card .dsep { font-style: normal; }
 .ts-card small { font-size: 12.5px; line-height: 1.2; color: var(--mist); align-self: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ts-card[aria-pressed="true"] { border-color: var(--lamp); background: color-mix(in srgb, var(--lamp) 9%, var(--deep)); box-shadow: inset 0 0 0 1px var(--lamp); }
 .ts-card[aria-pressed="true"] .ic { color: var(--lamp); }
@@ -683,8 +684,9 @@ body[data-view="splash"] .keys button.hit::after, body[data-view="splash"] .pian
   body[data-view="splash"] .play-title { font-size: 24px; }
   body[data-view="splash"] .btn.play-big { font-size: 17px; padding: 12px 28px 10px; }
   body[data-view="splash"] .play-sum { font-size: 13px; padding: 4px 12px 3px; }
-  .ts-strip { gap: 9px; }
-  .ts-row { flex-direction: column; align-items: stretch; gap: 9px; }
+  .ts-strip { gap: 8px; }
+  .ts-row { flex-direction: column; align-items: stretch; gap: 8px; }
+  .ts-card .dsep { display: none; }
   .ts-grp { gap: 4px; }
   .ts-lab { font-size: 10.5px; }
   .ts-card { height: 56px; grid-template-columns: 1fr; grid-template-rows: 28px auto; justify-items: center; text-align: center; padding: 5px 4px; row-gap: 1px; }
@@ -695,7 +697,8 @@ body[data-view="splash"] .keys button.hit::after, body[data-view="splash"] .pian
   .ts-card[aria-pressed="true"]::after { top: 3px; right: 6px; }
   #ts-nameby .ts-cards, #ts-inv .ts-cards { grid-auto-columns: minmax(0, 1fr); }
   .ts-card.tight { height: 40px; grid-template-rows: auto; padding: 4px; min-width: 0; align-content: center; }
-  .ts-card.tight b { align-self: center; font-size: 13px; }
+  .ts-card.tight b { align-self: center; font-size: 12.5px; letter-spacing: -.01em; }
+  #ts-inv .ts-card.tight b { font-size: 12px; }
   .ts-card.tight::after { display: none; }
   .ts-oct-row:not([hidden]) { display: flex; justify-content: center; }
   .ts-vpick { display: none; }
@@ -1013,7 +1016,7 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
         <div class="ts-grp ts-inl ts-grow chd-only" id="ts-inv">
           <span class="ts-lab">Inversions <i id="ts-inv-note"></i></span>
           <div class="ts-cards">
-            <div role="button" tabindex="0" class="ts-card tight" data-k="chInv" data-v="words" aria-pressed="true"><b>Root · 1st · 2nd</b><small>in words</small></div>
+            <div role="button" tabindex="0" class="ts-card tight" data-k="chInv" data-v="words" aria-pressed="true"><b>Root<i class="dsep"> ·</i> 1st<i class="dsep"> ·</i> 2nd</b><small>in words</small></div>
             <div role="button" tabindex="0" class="ts-card tight" data-k="chInv" data-v="figs" aria-pressed="false"><b>Figured bass</b><small>6 · 6/4</small></div>
             <div role="button" tabindex="0" class="ts-card tight" data-k="chInv" data-v="off" aria-pressed="false"><b>Don't ask</b><small>chord name only</small></div>
           </div>
@@ -1130,8 +1133,10 @@ html[data-skin="day"] .mtg-hint { box-shadow: 0 8px 20px -8px rgba(20,40,80,.35)
           <fieldset class="notes-only wide">
             <legend>Newbie</legend>
             <div class="seg">
-              <input type="checkbox" id="nb-sw"><label for="nb-sw">Brand new to notes? Slower boats, every line and space labeled</label>
+              <input type="radio" name="nb" id="nb-off" value="off" checked><label for="nb-off">Off</label>
+              <input type="radio" name="nb" id="nb-on" value="on"><label for="nb-on">On</label>
             </div>
+            <p class="muted small" style="margin:6px 0 0">Brand new to notes? Slower boats, and every line and space is labeled.</p>
           </fieldset>
           <fieldset class="notes-only">
             <legend>Notes</legend>
@@ -1734,7 +1739,7 @@ function resize() {
     const foot = document.querySelector('.mtgfb-foot'), fh = foot ? foot.offsetHeight : 0;   // keep the Feedback footer on screen too when there's room
     let room = innerHeight - top - below; if (room - fh >= 180) room -= fh;
     fit = Math.max(150, Math.min(Math.max((grand() ? 25 : 15) * g, 250), room));
-    g = Math.max(7.4, Math.min(g, fit / (grand() ? 25 : 15)));
+    g = Math.max(6.4, Math.min(g, fit / (grand() ? 25 : 15)));
   } else if (isChd()) {
     // Chords: the answer pad can have three rows, so the staff gives up room to keep the whole game on screen (no scrolling)
     const rows = (settings.chAns === 'rq' ? 1 : 0) + 1 + (chdAsksInv() ? 1 : 0), padH = rows * 52 + 56;
@@ -3968,7 +3973,7 @@ function syncQuick() {
   if (voice) document.body.dataset.voice = '1'; else delete document.body.dataset.voice;
   $('ts-grand').title = isChd() ? 'Grand staff · ' + (settings.chVoice === 'kbd' ? 'keyboard style' : 'SATB voicing') : 'Grand staff';
   $('ts-inv-note').textContent = isChd() && settings.chd === 'easy' ? '· Medium and Hard' : '';
-  $('nb-sw').checked = lv === 'newbie';
+  $(lv === 'newbie' ? 'nb-on' : 'nb-off').checked = true;
   $('ts-try-lab').innerHTML = isIvl() ? '<b>Try it:</b> tap an interval to hear it'
     : isChd() ? '<b>Try it:</b> tap a chord to hear it'
     : card === 'midi' ? (ready ? '<b>Try it:</b> play your keyboard (or tap a key here)' : '<b>Try it:</b> tap a key · plug in your keyboard to play along')
@@ -4101,7 +4106,7 @@ function syncSound() { const b = $('sound-btn'); b.innerHTML = `<span class="ico
 $('settings').addEventListener('change', e => {
   if (e.target.name === 'gameType') settings.game = e.target.value;
   if (e.target.name === 'level') applyLevel(e.target.value);
-  if (e.target.id === 'nb-sw') applyLevel(e.target.checked ? 'newbie' : 'easy');   // More options > Newbie
+  if (e.target.name === 'nb') applyLevel(e.target.value === 'on' ? 'newbie' : 'easy');   // More options > Newbie
   if (e.target.name === 'clef') MTGClef.remember(e.target.value);   // "Student picks" clef: remembered for the next 'pick' link
   drill = null; applySettings();
 });
