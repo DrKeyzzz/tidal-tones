@@ -417,7 +417,9 @@ html[data-skin="day"] .pause-btn { box-shadow: 0 4px 12px -6px var(--shadow); }
 .keys.chd .fig { display: inline-flex; flex-direction: column; font: 700 15px/1.02 var(--f-ui); }
 @media (max-width: 600px) { .keys.chd { gap: 5px; } .keys.chd .row { grid-template-columns: 1fr; } .keys.chd .row > b { display: none; }
   .keys.chd .cells, .keys.chd .grp { gap: 3px; } .keys.chd .grp + .grp { margin-left: 4px; padding-left: 5px; }
-  .keys.chd button, .keys.chd .inv-wait { height: 40px; font-size: 14px; } .keys.chd button.sgn { flex-basis: 32px; font-size: 20px; } }
+  .keys.chd button, .keys.chd .inv-wait { height: 40px; font-size: 14px; } .keys.chd button.sgn { flex-basis: 32px; font-size: 20px; }
+  .keys.chd .row.q.many .cells { flex-wrap: wrap; row-gap: 5px; } .keys.chd .row.q.many .grp:first-child { flex: 1 0 100%; }
+  .keys.chd .row.q.many .grp:nth-child(2) { margin-left: 0; padding-left: 0; border-left: 0; } }
 .keys.ivl button.acc { height: 38px; font-size: 16px; color: var(--moon); }
 .keys .col .lab { height: 64px; display: flex; align-items: center; justify-content: center; font: 700 22px var(--f-ui); color: var(--mist); border: 1px dashed var(--rope); border-radius: 10px; }
 .keychips { display: flex; flex-direction: column; gap: 6px; }
@@ -1742,7 +1744,7 @@ function resize() {
     g = Math.max(6.4, Math.min(g, fit / (grand() ? 25 : 15)));
   } else if (isChd()) {
     // Chords: the answer pad can have three rows, so the staff gives up room to keep the whole game on screen (no scrolling)
-    const rows = (settings.chAns === 'rq' ? 1 : 0) + 1 + (chdAsksInv() ? 1 : 0), padH = rows * 52 + 56;
+    const rows = (settings.chAns === 'rq' ? 1 : 0) + 1 + (chdAsksInv() ? 1 : 0), padH = rows * 52 + 56 + (innerWidth <= 600 && CHD_STAGES[chdStage()].q.length > 4 ? 46 : 0);
     const top = stage.getBoundingClientRect().top + scrollY;
     g = Math.max(10, Math.min(g, (innerHeight - top - padH) / (grand() ? 25 : 15)));
   }
@@ -2184,6 +2186,7 @@ function drawChdHint(n, x, col) {
 }
 // the answer pad: taps build the answer; it is judged when the last asked part is picked
 let chPick = { boat: null, root: null, acc: 0, q: null, inv: null };
+let chdMany = false;
 function chdCur() { const n = view() === 'splash' ? null : notes[0] || null;   // the start screen's Try it pad never answers the demo boats
   if (chPick.boat !== n) chPick = { boat: n, root: null, acc: 0, q: null, inv: null }; return chPick; }
 function buildChdPad() {
@@ -2201,6 +2204,9 @@ function buildChdPad() {
     [-1, 1].forEach(a => btn(A, ANY_ACC[a], P.acc === a, () => { const c = chdCur(); c.acc = c.acc === a ? 0 : a; buildChdPad(); if (view() === 'splash') tryChord(); }, 'sgn').setAttribute('aria-label', a < 0 ? 'flat' : 'sharp'));
   }
   const qc = row('q', 'Quality'), tri = S.q.filter(q => CHD_TRI.includes(q)), sev = S.q.filter(q => CHD_SEV.includes(q));
+  // phones: with sevenths the quality row takes two lines (triads, then sevenths + Hint + Hear) so the names never squeeze together
+  const many = S.q.length > 4; qc.parentNode.classList.toggle('many', many);
+  if (many !== chdMany) { chdMany = many; if (view() === 'game' && innerWidth <= 600) requestAnimationFrame(resize); }
   for (const q of S.q) btn((q === tri[0] || q === sev[0]) ? (qc._g = grp(qc)) : qc._g, CHD_Q[q].n, P.q === q, () => { const c = chdCur(); if (rq && c.root == null && view() !== 'splash') { focusToast('Tap the root first'); return; } c.q = q; c.inv = null; buildChdPad(); chdTry(); }).title = CHD_Q[q].l;
   if (chdHintsOn()) {
     const nb = P.boat, shown = nb && nb.hintAt != null;
