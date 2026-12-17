@@ -3887,8 +3887,8 @@ function syncSimple() {
   const lv = currentLevel();
   for (const k of ['newbie', 'easy', 'medium', 'hard', 'expert']) $('level-' + k).checked = lv === k;
   $('desc-newbie').textContent = 'Every line and space is labeled, and the boats sail slowly. Practice only';
-  $('keysig-field').hidden = !(isIvl() || settings.expert);
-  $('panel-keys').hidden = !(isIvl() || settings.expert);
+  $('keysig-field').hidden = !(isIvl() || (!keyGame() && settings.expert));   // Chords picks its keys by level
+  $('panel-keys').hidden = $('keysig-field').hidden;
   $('desc-expert').textContent = 'Like Hard, then a new key signature every level from level ' + EXPERT_FROM;
   $('custom-note').hidden = lv !== 'custom';
   { const gl = document.querySelector('label[for="clef-grand"]'); if (gl) gl.textContent = isChd() ? (settings.chVoice === 'kbd' ? 'Grand · Keyboard' : 'Grand · SATB') : 'Grand'; }
@@ -4088,7 +4088,7 @@ function applySettings() {
   for (const k of KEYS) { const el = f.querySelector(`input[name="${k}"]:checked`); if (el) settings[k] = el.value; }
   store.set('harborlights:settings', settings);
   $('mode-desc').textContent = MODE_DESC[settings.mode];
-  $('labels-field').hidden = settings.answer === 'names';
+  $('labels-field').hidden = settings.answer === 'names' || keyGame();
   drillIvls = null; attractKey = pickKey();
   renderRanges(); resize(); notes = []; homeward = []; spawnT = .2; lastPick = null;
   buildKeys(); syncPad(); syncSimple(); hud(); showBest();
