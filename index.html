@@ -3148,7 +3148,7 @@ function boatDone() {
   }
   if (!keyGame()) return;
   game.sinceKey = (game.sinceKey || 0) + 1;
-  if (isChd() ? game.sinceKey >= 4 : settings.mode !== 'arcade' && game.sinceKey >= 6) { if (keyList().length > 1) game.keyPending = true; }   // Chords: a new key every 4 chords (approved 12-15)
+  if (isChd() ? game.sinceKey >= 1 : settings.mode !== 'arcade' && game.sinceKey >= 6) { if (keyList().length > 1) game.keyPending = true; }   // Chords: a new key EVERY chord when there is more than one key (David 2026-12-18; was every 4)
 }
 const keySub = () => isChd() ? chdSet().sub + (keyList().length > 1 ? ' · new key' : '') : settings.ivl === 'easy' ? keyName(game.key) + ' major' : 'New key signature';
 function applyPendingKey() {
@@ -3163,6 +3163,7 @@ function applyPendingKey() {
   }
   game.key = pickKey(game.key); game.keyPending = false; game.sinceKey = 0;
   if (game.pendingSplash) { levelSplash(game.pendingSplash, keySub()); game.pendingSplash = null; }
+  else if (isChd()) { /* every chord has a new key: no banner each time, the key signature itself changes */ }
   else banner = { text: isIvl() && settings.ivl === 'easy' ? keyName(game.key).toUpperCase() + ' MAJOR' : 'NEW KEY', sub: isIvl() && settings.ivl === 'easy' ? 'Change of key' : 'Read the key signature', life: SPLASH };
 }
 const SPLASH = 1.8;
@@ -3388,7 +3389,7 @@ function update(dt) {
   }
   spawnT -= dt;
   if (game.running && game.keyPending) {
-    if (!notes.length) { applyPendingKey(); if (!expertOn()) spawnT = 1.2; }
+    if (!notes.length) { applyPendingKey(); if (!expertOn()) spawnT = isChd() ? .6 : 1.2; }
   } else if (game.running && game.hold > 0) {
     game.hold -= dt;                                              // the Key of … splash holds the water clear
   } else if (game.running && isChd()) {
