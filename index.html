@@ -3339,7 +3339,7 @@ function settle(n, ok, guessText) {
     if (settings.mode === 'arcade' && !isChd()) { loseLight(1); if (game.lamps <= 0) { record(n, false); hud(); endGame(); return; } }
     n.flash = .45; n.jit = .3;
     if (!n.missed) record(n, false);
-    if (n.kind === 'chd') { n.missed = true; setTimeout(() => chdHint(n, true), 600); }
+    if (n.kind === 'chd') n.missed = true;   // no automatic hint after a miss (David 2026-12-18): the feedback names the answer; the Hint button is there if wanted
     // corrective feedback: name the right answer, light its line or space, and play it
     const right = n.kind === 'chd' ? chdSay(n) : n.kind === 'ivl' ? ivlSay(ivlKey(n.ivl)) : settings.answer === 'exact' ? nameOf(n) : nameOf(n, false);
     floaters.push({ x: noteX(n), y: (n.kind === 'chd' ? chdTop(n) : yOf(n.staff, n.kind === 'ivl' ? Math.max(n.p, n.p2) : n.p)) - 1.8 * g, text: '✗ Not ' + guessText + ' — it\u2019s ' + right, color: C.flare, life: 1.1, max: 1.1 });
