@@ -3392,7 +3392,7 @@ function update(dt) {
   } else if (game.running && game.hold > 0) {
     game.hold -= dt;                                              // the Key of … splash holds the water clear
   } else if (game.running && isChd()) {
-    if (!notes.length && spawnT <= 0) { const n = makeNote(); n.born = game.elapsed; n.age = 0; notes.push(n); if (settings.chd === 'easy' && game.hits + game.lost + game.wrong < 3) setTimeout(() => chdHint(n, true), 1300); }
+    if (!notes.length && spawnT <= 0) { const n = makeNote(); n.born = game.elapsed; n.age = 0; notes.push(n); }   // no automatic warm-up hints (David 2026-12-18: hints only when asked or after a wrong answer)
     else if (notes.length) spawnT = .5;
   } else if (game.running && settings.mode === 'sprint') {
     // one boat at a time; the next one appears already in view the instant the last is gone
